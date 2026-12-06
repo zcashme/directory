@@ -42,7 +42,8 @@ Registered in `proxy.ts` but has no page yet.
 
 ## How Subdomain Routing Works
 `proxy.ts` rewrites subdomains to internal `/app` paths.
-Aliases redirect automatically (`leader` → `leaders`, `swaps` → `swap`).
+Aliases redirect automatically (`swaps` → `swap`). The retired leaderboard hosts
+(`leader`, `leaders`) return 404.
 Direct access to internal paths like `/swap-app` without the subdomain returns 404.
 
 ## Codebase Structure
@@ -58,9 +59,10 @@ All sub-apps share `/lib` and `/ui`. Public wallet API docs: `docs/wallet-api.md
 Constraints that are not obvious from reading one file. Do not break them.
 
 - **Verification memo format is fixed.** `DO NOT MODIFY:{zvs/{session_id},{user_address}}`
-  (`lib/verification/session.ts`). 16-digit session ID for standard verification, 24-digit
-  for the maxi upgrade. The OTP is an HMAC of the memo with `ZVS_SECRET_SEED`; the server is
-  stateless and re-derives it on every call.
+  (`lib/verification/session.ts`). 16-digit session ID for standard verification (minimum
+  0.002 ZEC); 48-digit session ID for the zero-fee OTP on ZNS-backed profiles. The OTP is
+  HMAC-SHA256 over the session ID followed by the address, keyed with `ZVS_SECRET_SEED`, reduced
+  to 6 digits (`lib/verification/otp.ts`). The server is stateless and re-derives it on every call.
 - **OTP attempt limit is client-side only.** 5 tries in React state
   (`ui/verification/ProfileVerification.tsx`), reset by generating a new QR. It is a UX
   guardrail, not a security control.
@@ -78,8 +80,6 @@ Constraints that are not obvious from reading one file. Do not break them.
   `checkAddressTaken` always returns false on purpose.
 - **Top-level routes shadow usernames.** `zcash.me/:username` is `app/[slug]`, so any new
   folder in `/app` makes that username unreachable.
-- **Database changes go in `database/` as a dated migration.** Do not change the schema or
-  add functions only in the Supabase dashboard.
 
 ## Tech Stack
 - Next.js 16 (App Router) + React 19 + TypeScript 5.9
