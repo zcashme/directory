@@ -1,7 +1,7 @@
 /**
  * ZVS OTP Generation using HMAC-SHA256
  *
- * The OTP is deterministically generated from the session ID using HMAC-SHA256.
+ * The OTP is deterministically generated from the session ID and address using HMAC-SHA256.
  * This matches the ZVS backend (Rust) implementation in otp_rules.rs.
  */
 
@@ -32,7 +32,7 @@ function hexToBytes(hex: string): Uint8Array {
 /**
  * Generate a 6-digit OTP from a memo using HMAC-SHA256
  *
- * Matches ZVS backend: HMAC-SHA256(secret_bytes, session_id)
+ * Matches ZVS backend: HMAC-SHA256(secret_bytes, session_id || user_address)
  *
  * @param memo - The ZVS memo string (e.g., "DO NOT MODIFY:{zvs/2026021505421234,u1d9l0a8...}")
  * @returns 6-digit OTP string
