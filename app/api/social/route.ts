@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
+import { orQuote } from "@/lib/supabase/postgrest";
 import { enforceApiGuard, jsonResponse } from "@/lib/api/guard";
 import { normalizeSocialUsername, type SocialPlatform } from "@/lib/profile/usernameNormalizer";
 
@@ -46,7 +47,7 @@ export async function GET(request: Request): Promise<Response> {
     .select("id,zcasher_id,label,url,is_verified")
     .eq("platform", platform)
     .eq("is_verified", true)
-    .or(`label.ilike.${handle},url.ilike.%/${handle}`)
+    .or(`label.ilike.${orQuote(handle)},url.ilike.${orQuote(`%/${handle}`)}`)
     .limit(25);
 
   if (linksError) {
