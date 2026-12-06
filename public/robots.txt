@@ -9,7 +9,6 @@ Crawl-delay: 1
 # Disallow only what's necessary
 Disallow: /api/
 Disallow: /_next/
-Disallow: /providers/
 
 # But allow images and static media for better SEO
 Allow: /_next/image
@@ -25,8 +24,6 @@ Allow: /*.webp
 
 # Explicitly allow all public pages
 Allow: /
-Allow: /ns/
-Allow: /swap/
 Allow: /privacy/
 Allow: /terms/
 Allow: /*/
@@ -35,7 +32,6 @@ Allow: /*/
 User-agent: Googlebot
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 
 User-agent: Googlebot-Image
 Allow: /
@@ -43,29 +39,24 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 Crawl-delay: 1
 
 User-agent: Slurp
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 
 User-agent: DuckDuckBot
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 
 User-agent: Baiduspider
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 Crawl-delay: 2
 
 User-agent: Yandex
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 Crawl-delay: 2
 
 # Social media bots - full access for previews
@@ -147,25 +138,21 @@ Crawl-delay: 2
 User-agent: AhrefsBot
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 Crawl-delay: 10
 
 User-agent: SemrushBot
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 Crawl-delay: 10
 
 User-agent: MJ12bot
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 Crawl-delay: 10
 
 User-agent: DotBot
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 Crawl-delay: 10
 
 User-agent: Screaming Frog SEO Spider
@@ -175,7 +162,6 @@ Crawl-delay: 5
 User-agent: DataForSeoBot
 Allow: /
 Disallow: /api/
-Disallow: /providers/
 Crawl-delay: 10
 
 # Block only truly problematic bots
