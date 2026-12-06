@@ -115,7 +115,7 @@ export default function ApiDocsPage() {
                 <span className="text-green-600 font-mono text-sm">GET</span>{" "}
                 <code className="text-sm bg-gray-100 px-2 py-1 rounded">/api/health</code>
               </h3>
-              <p className="text-sm text-gray-600 mb-3">Service health check. Returns status of Supabase directory and ZVS verification service.</p>
+              <p className="text-sm text-gray-600 mb-3">Service health check. Returns status of the Supabase directory and the Zcash Names resolver.</p>
               <details className="text-sm">
                 <summary className="cursor-pointer text-[var(--color-brand-blue)] hover:underline">Response</summary>
                 <pre className="mt-2 p-3 bg-gray-900 text-gray-100 rounded overflow-x-auto">
@@ -124,7 +124,7 @@ export default function ApiDocsPage() {
   "services": {
     "zcashme": { "status": "ok", "latency_ms": 0 },
     "directory": { "status": "ok", "latency_ms": 45 },
-    "verifications": { "status": "ok", "latency_ms": 23 }
+    "zns": { "status": "ok", "latency_ms": 80 }
   }
 }`}
                 </pre>

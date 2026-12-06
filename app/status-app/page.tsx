@@ -21,7 +21,7 @@ const OPENSTATUS_SLUG = "zcashme";
 const SERVICE_LABELS: Record<string, string> = {
   zcashme: "ZcashMe",
   directory: "Profile Directory",
-  verifications: "Verifications",
+  zns: "Zcash Names",
 };
 
 const STATUS_COLORS = {
@@ -282,7 +282,7 @@ export default function StatusPage() {
             Services
           </h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {["zcashme", "directory", "verifications"].map((name) => (
+            {["zcashme", "directory", "zns"].map((name) => (
               <ServiceCard
                 key={name}
                 name={name}

@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
+import { orQuote } from "@/lib/supabase/postgrest";
 import { enforceApiGuard, jsonResponse } from "@/lib/api/guard";
 import { fetchLinksByProfileIds } from "@/lib/profile/linksRepository";
 import { normalizeUsernameForCompare } from "@/lib/profile/usernamePolicy";
@@ -148,7 +149,7 @@ async function fetchExactZcasherMatches(
   const { data } = await supabase
     .from("zcasher")
     .select(ZCASHER_PROFILE_FIELDS)
-    .or(`name.eq.${name},slug.eq.${name},zns_name.eq.${name}`)
+    .or(`name.eq.${orQuote(name)},slug.eq.${orQuote(name)},zns_name.eq.${orQuote(name)}`)
     .limit(10);
   return (data ?? [])
     .map((row) => toDirectoryProfile(row as unknown as Record<string, unknown>))

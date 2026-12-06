@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
+import { orQuote } from "@/lib/supabase/postgrest";
 import {
   classifyZnsMatch,
   classifyZnsRelease,
@@ -84,10 +85,6 @@ function toMatchRegistration(registration: ZnsRegistration): MatchRegistration {
     lastAction: registration.lastAction,
     expiresAt: registration.expiresAt,
   };
-}
-
-function orQuote(value: string): string {
-  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
 async function loadCandidates(

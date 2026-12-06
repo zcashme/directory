@@ -38,23 +38,6 @@ async function checkServices() {
     }
   }
 
-  // Check Verifications (ZVS)
-  {
-    const start = Date.now();
-    try {
-      const res = await fetch("http://151.115.100.10:8080", {
-        signal: AbortSignal.timeout(5000),
-      });
-      const body = await res.json();
-      results.verifications = {
-        status: body.status === "ok" ? "ok" : "down",
-        latency_ms: Date.now() - start,
-      };
-    } catch {
-      results.verifications = { status: "down", latency_ms: Date.now() - start };
-    }
-  }
-
   // App is up if this endpoint responds
   results.zcashme = { status: "ok", latency_ms: 0 };
 
