@@ -31,7 +31,7 @@ const MIN_AMOUNT = 0.002;
 const ZERO_FEE_SESSION_LENGTH = 48;
 const STANDARD_SESSION_LENGTH = 16;
 
-function isTruthyLikeMaxi(value: unknown): boolean {
+function isTruthyLike(value: unknown): boolean {
   if (value === true || value === 1) return true;
   if (typeof value === "string") {
     const normalized = value.trim().toLowerCase();
@@ -78,7 +78,7 @@ export async function generateMemoAction(
     }
 
     let otpAddress = profile.address as string | null;
-    if (isTruthyLikeMaxi(profile.zns_active) || Boolean(profile.zns_name)) {
+    if (isTruthyLike(profile.zns_active) || Boolean(profile.zns_name)) {
       const znsName = String(profile.zns_name || "");
       try {
         const live = await resolveZnsName(znsName);
@@ -98,7 +98,7 @@ export async function generateMemoAction(
       return { ok: false, error: "Profile not found" };
     }
 
-    const isZnsActive = isTruthyLikeMaxi(profile.zns_active);
+    const isZnsActive = isTruthyLike(profile.zns_active);
     const minAmount = isZnsActive ? 0 : MIN_AMOUNT;
 
     // Validate amount after profile fetch because minimum is tier-dependent.
@@ -106,7 +106,7 @@ export async function generateMemoAction(
       return { ok: false, error: `Amount must be at least ${minAmount} ZEC` };
     }
 
-    // 48-digit sessions route to the zero-fee OTP relayer (former Maxi path).
+    // 48-digit sessions route to the zero-fee OTP relayer.
     const sessionId = generateSessionId(isZnsActive ? ZERO_FEE_SESSION_LENGTH : STANDARD_SESSION_LENGTH);
     const memo = buildZvsMemo(sessionId, otpAddress);
     const uri = buildZcashUri(SIGNIN_ADDR, cleanAmount, memo);
