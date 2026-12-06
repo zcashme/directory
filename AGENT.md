@@ -52,7 +52,34 @@ Direct access to internal paths like `/swap-app` without the subdomain returns 4
 /ui    → Shared React components by feature
 ```
 
-All sub-apps share `/lib` and `/ui`. See `AGENT.md` in each subfolder for details.
+All sub-apps share `/lib` and `/ui`. Public wallet API docs: `docs/wallet-api.md`.
+
+## Rules
+Constraints that are not obvious from reading one file. Do not break them.
+
+- **Verification memo format is fixed.** `DO NOT MODIFY:{zvs/{session_id},{user_address}}`
+  (`lib/verification/session.ts`). 16-digit session ID for standard verification, 24-digit
+  for the maxi upgrade. The OTP is an HMAC of the memo with `ZVS_SECRET_SEED`; the server is
+  stateless and re-derives it on every call.
+- **OTP attempt limit is client-side only.** 5 tries in React state
+  (`ui/verification/ProfileVerification.tsx`), reset by generating a new QR. It is a UX
+  guardrail, not a security control.
+- **Social link verification only flips `is_verified`.** OAuth proves control of one social
+  account; it does not authorize profile edits. `ui/links/verifyLink.ts` must bind the proof to
+  the exact existing `zcasher_links` row chosen before the redirect, and may only change
+  `is_verified`/`verified_at` on it. Never insert a link, re-point or rename one, or touch the
+  profile or avatar. `sessionStorage` is untrusted; the database row is authoritative.
+- **Avatars live only in Supabase storage** at `avatars/{profileId}_zmp.png` (bucket `zcashme`,
+  `lib/profile/avatarStorage.ts`). `profile_image_url` is never an external URL; OAuth avatars
+  are downloaded and re-uploaded.
+- **Profile links must be HTTPS.** Localhost, IP addresses and link shorteners are rejected
+  (`lib/profile/urlValidation.ts`).
+- **Addresses can be shared.** Multiple profiles and ZNS names may use the same Zcash address;
+  `checkAddressTaken` always returns false on purpose.
+- **Top-level routes shadow usernames.** `zcash.me/:username` is `app/[slug]`, so any new
+  folder in `/app` makes that username unreachable.
+- **Database changes go in `database/` as a dated migration.** Do not change the schema or
+  add functions only in the Supabase dashboard.
 
 ## Tech Stack
 - Next.js 16 (App Router) + React 19 + TypeScript 5.9
