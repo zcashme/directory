@@ -45,7 +45,8 @@ export async function getUsernameAvailability(
     .ilike("name", username.trim());
 
   if (error || !Array.isArray(data)) {
-    return { exists: false, verifiedExists: false, takenByOtherVerified: false };
+    // Never report a name as free when it could not be checked.
+    throw new Error("Could not check username availability. Please try again.");
   }
 
   const matches = data.filter((row: { name?: string }) =>
@@ -64,9 +65,9 @@ export async function getUsernameAvailability(
 }
 
 /**
- * Get duplicate name count for a specific name (on-demand query)
- * @param name - Name to check
- * @returns Count of profiles with this name
+ * Count profiles whose name is the same as `name`, using the same comparison as
+ * username checks (case-insensitive; spaces and underscores equivalent).
+ * `ilike` only narrows the candidates: `_` in it matches any character.
  */
 export async function getDuplicateNameCount(name: string): Promise<number> {
   if (!name || !name.trim()) return 0;
@@ -74,14 +75,17 @@ export async function getDuplicateNameCount(name: string): Promise<number> {
   const supabase = createSupabaseServerClient();
   if (!supabase) return 0;
 
-  const { count, error } = await supabase
+  const { data, error } = await supabase
     .from("zcasher")
-    .select("id", { count: "exact", head: true })
+    .select("id,name")
     .ilike("name", name.trim());
 
-  if (error) {
+  if (error || !Array.isArray(data)) {
     return 0;
   }
 
-  return count ?? 0;
+  const target = normalizeUsernameForCompare(name);
+  return data.filter((row: { name?: string }) =>
+    normalizeUsernameForCompare(row.name ?? "") === target
+  ).length;
 }

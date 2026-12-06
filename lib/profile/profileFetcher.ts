@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
+import { orQuote } from "@/lib/supabase/postgrest";
 import type { Profile } from "@/lib/profile/types";
 import { fetchLinksForProfileId } from "@/lib/profile/linksRepository";
 import { PROFILE_SUFFIX_RE } from "@/lib/zns/slugs";
@@ -28,7 +29,7 @@ async function findProfileByName(supabase: any, name: string): Promise<Profile |
   const { data } = await supabase
     .from("zcasher_searchable")
     .select("*")
-    .or(`name.ilike.${nameAsSpace},name.ilike.${name},slug.eq.${name}`)
+    .or(`name.ilike.${orQuote(nameAsSpace)},name.ilike.${orQuote(name)},slug.eq.${orQuote(name)}`)
     .limit(20);
   return pickNameMatch((data ?? []) as Profile[], name);
 }
