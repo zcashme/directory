@@ -40,7 +40,7 @@ export async function getUsernameAvailability(
 
   const compareTarget = normalizeUsernameForCompare(username);
   const { data, error } = await supabase
-    .from("zcasher_searchable")
+    .from("zcasher")
     .select("id,name,address_verified")
     .ilike("name", username.trim());
 
