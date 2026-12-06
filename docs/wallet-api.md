@@ -397,6 +397,9 @@ results.forEach(profile => {
 
 ## Changelog
 
+- **2026-12:** Updated `/api/directory` response
+  - Removed `is_maxi` (always `false` since Maxi was retired)
+  - Renamed the details lookup error from `maxi_lookup_failed` to `profile_details_lookup_failed`
 - **2026-03:** Added public `/api/lookup/{username}` endpoint
   - No authentication required
   - CORS enabled for browser-based clients
