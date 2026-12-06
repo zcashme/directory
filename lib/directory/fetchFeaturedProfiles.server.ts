@@ -32,56 +32,22 @@ export async function fetchFeaturedProfilesServer(limit: number = 6): Promise<Pr
   // Get all profile IDs
   const profileIds = eligibleCandidates.map((p) => p.id).filter((id): id is number => id !== null);
 
-  // Fetch all links for these profiles
+  // Fetch all links for these profiles (theme, slug and ZNS fields come with the view row)
   const linksByProfileId: Record<number, EnrichedProfileLink[]> = {};
-  const styleByProfileId: Record<number, {
-    profile_card_theme: Profile["profile_card_theme"];
-    profile_page_bkgd: Profile["profile_page_bkgd"];
-    profile_card_border: Profile["profile_card_border"];
-    profile_theme_package: Profile["profile_theme_package"];
-    slug?: Profile["slug"];
-    zns_active?: Profile["zns_active"];
-    zns_name?: Profile["zns_name"];
-  }> = {};
   if (profileIds.length > 0) {
-    const extraSelect = "id,profile_card_theme,profile_page_bkgd,profile_card_border,profile_theme_package,slug,zns_active,zns_name";
-    const [{ data: linksById }, styleResult] = await Promise.all([
-      fetchLinksByProfileIds(supabase, profileIds),
-      supabase
-        .from("zcasher")
-        .select(extraSelect)
-        .in("id", profileIds),
-    ]);
-    const styleData = styleResult.error ? null : styleResult.data;
-
+    const { data: linksById } = await fetchLinksByProfileIds(supabase, profileIds);
     linksById.forEach((links, id) => {
       linksByProfileId[id] = links.map(enrichLink);
     });
-
-    if (styleData) {
-      styleData.forEach((styleRow) => {
-        styleByProfileId[styleRow.id] = {
-          profile_card_theme: styleRow.profile_card_theme as Profile["profile_card_theme"],
-          profile_page_bkgd: styleRow.profile_page_bkgd as Profile["profile_page_bkgd"],
-          profile_card_border: styleRow.profile_card_border as Profile["profile_card_border"],
-          profile_theme_package: styleRow.profile_theme_package as Profile["profile_theme_package"],
-          slug: typeof styleRow.slug === "string" ? styleRow.slug : undefined,
-          zns_active: (styleRow as { zns_active?: Profile["zns_active"] }).zns_active,
-          zns_name: (styleRow as { zns_name?: Profile["zns_name"] }).zns_name,
-        };
-      });
-    }
   }
 
   const enriched = eligibleCandidates.map((p): Profile => {
     const linkList = linksByProfileId[p.id] || [];
     const linkVerifiedCount =
       p.verified_links_count ?? linkList.filter((l) => l.is_verified).length;
-    const styleOverride = styleByProfileId[p.id];
 
     return {
       ...p,
-      ...(styleOverride || {}),
       links: linkList,
       verified_links_count: linkVerifiedCount,
     } as Profile;
