@@ -68,7 +68,6 @@ async function hydrateProfile(
   profile.links = profileLinks;
 
   const extraSelect = [
-    "is_maxi",
     "profile_card_theme",
     "profile_page_bkgd",
     "profile_card_border",
@@ -81,7 +80,6 @@ async function hydrateProfile(
     "zns_last_action",
     "zns_expires_at",
     "zns_address_height",
-    "maxi_source",
   ].join(",");
 
   const extraResult = await supabase
@@ -91,27 +89,13 @@ async function hydrateProfile(
     .limit(1)
     .maybeSingle();
 
-  let extra: Record<string, unknown> | null =
+  const extra: Record<string, unknown> | null =
     extraResult.data && typeof extraResult.data === "object"
       ? extraResult.data as unknown as Record<string, unknown>
       : null;
 
-  if (!extra) {
-    const fallback = await supabase
-      .from("zcasher")
-      .select("is_maxi,profile_card_theme,profile_page_bkgd,profile_card_border,profile_theme_package,slug")
-      .eq("id", profile.id)
-      .limit(1)
-      .maybeSingle();
-    extra =
-      fallback.data && typeof fallback.data === "object"
-        ? fallback.data as unknown as Record<string, unknown>
-        : null;
-  }
-
   if (extra) {
     const row = extra;
-    profile.is_maxi = row.is_maxi as Profile["is_maxi"];
     profile.profile_card_theme = row.profile_card_theme as Profile["profile_card_theme"];
     profile.profile_page_bkgd = row.profile_page_bkgd as Profile["profile_page_bkgd"];
     profile.profile_card_border = row.profile_card_border as Profile["profile_card_border"];
@@ -121,9 +105,6 @@ async function hydrateProfile(
     if (row.zns_active !== undefined) profile.zns_active = row.zns_active as Profile["zns_active"];
     if (typeof row.zns_claim_txid === "string" || row.zns_claim_txid === null) {
       profile.zns_claim_txid = row.zns_claim_txid as string | null;
-    }
-    if (typeof row.maxi_source === "string" || row.maxi_source === null) {
-      profile.maxi_source = row.maxi_source as Profile["maxi_source"];
     }
   }
 

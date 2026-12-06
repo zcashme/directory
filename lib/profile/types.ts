@@ -24,7 +24,6 @@ export interface Profile {
   last_verified_at?: string;
   last_verified?: string;
   featured?: boolean;
-  is_maxi?: boolean | string | number;
   zns_name?: string | null;
   zns_active?: boolean | string | number | null;
   zns_claim_txid?: string | null;
@@ -32,7 +31,6 @@ export interface Profile {
   zns_last_action?: string | null;
   zns_expires_at?: string | null;
   zns_address_height?: number | null;
-  maxi_source?: "paid" | "zns" | null;
   zns_resolution?: "ok" | "unregistered" | "unavailable" | "inactive" | null;
   profile_theme_package?: string | null;
   profile_card_theme?: string | null;

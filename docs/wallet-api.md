@@ -317,7 +317,7 @@ All errors return a JSON object with an `error` field:
 | 400 | `invalid_username`, `missing_parameters` | Bad request |
 | 401 | `unauthorized` | API key missing or invalid |
 | 404 | `not_found`, `no_address` | Username or handle not found |
-| 500 | `search_failed`, `lookup_failed`, `links_lookup_failed` | Server error |
+| 500 | `search_failed`, `lookup_failed`, `links_lookup_failed`, `profile_details_lookup_failed` | Server error |
 | 503 | `service_unavailable` | Service temporarily down |
 
 ---
