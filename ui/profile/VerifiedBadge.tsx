@@ -3,7 +3,7 @@ import type { KeyboardEvent, MouseEventHandler } from "react";
 
 interface VerifiedBadgeProps {
   verified?: boolean;
-  variant?: "verified" | "maxi" | "zcashName";
+  variant?: "verified" | "zcashName";
   collapsedOnly?: boolean;
   verifiedLabel?: string;
   unverifiedLabel?: string;
@@ -58,20 +58,6 @@ export default function VerifiedBadge({
     </span>
   );
 
-  const renderStar = (color: string) => (
-    <span className="relative flex items-center">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        className={`h-3.5 w-3.5 ${color} drop-shadow-xs`}
-        viewBox="0 0 20 20"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path d="M9.049 2.927a1 1 0 011.902 0l1.197 3.688a1 1 0 00.95.69h3.878a1 1 0 01.588 1.809l-3.138 2.28a1 1 0 00-.364 1.118l1.198 3.688a1 1 0 01-1.539 1.118l-3.138-2.28a1 1 0 00-1.176 0l-3.138 2.28a1 1 0 01-1.539-1.118l1.198-3.688a1 1 0 00-.364-1.118L2.436 9.114a1 1 0 01.588-1.809h3.878a1 1 0 00.95-.69l1.197-3.688z" />
-      </svg>
-    </span>
-  );
-
   const renderZcashSymbol = (color: string) => (
     <span className="relative flex items-center">
       <svg
@@ -107,7 +93,7 @@ export default function VerifiedBadge({
   );
 
   const resolvedVerifiedLabel = verifiedLabel ?? (
-    variant === "maxi" ? "Maxi Mode" : variant === "zcashName" ? "Zcash Names" : "Verified"
+    variant === "zcashName" ? "Zcash Names" : "Verified"
   );
   const verifiedLabelMax = `${Math.min(Math.max(resolvedVerifiedLabel.length, 8), 40)}ch`;
   const unverifiedLabelHoverMax =
@@ -156,7 +142,7 @@ export default function VerifiedBadge({
       ? "gap-0"
       : "gap-0 group-hover/badge:gap-1 transition-[gap] duration-300";
     const verifiedRevealClasses = isExpanded ? "opacity-100" : "opacity-0";
-    const verifiedClasses = variant === "maxi" || variant === "zcashName"
+    const verifiedClasses = variant === "zcashName"
       ? `text-amber-900 bg-linear-to-r from-amber-100 to-yellow-200 border-amber-300 shadow-xs px-[0.2rem] py-[0.1rem] ${collapsedOnly ? "" : "hover:px-[0.5rem]"}`
       : `text-green-800 bg-linear-to-r from-green-100 to-green-200 border-green-300 shadow-xs px-[0.2rem] py-[0.1rem] ${collapsedOnly ? "" : "hover:px-[0.5rem]"}`;
     return (
@@ -172,11 +158,9 @@ export default function VerifiedBadge({
     >
         <div className={`flex items-center justify-center ${gapClasses}`}>
 
-          {variant === "maxi"
-            ? renderStar("text-amber-900")
-            : variant === "zcashName"
-              ? renderZcashSymbol("text-amber-900")
-              : renderCheckmark("text-green-600")}
+          {variant === "zcashName"
+            ? renderZcashSymbol("text-amber-900")
+            : renderCheckmark("text-green-600")}
 
           <span
             className={`
