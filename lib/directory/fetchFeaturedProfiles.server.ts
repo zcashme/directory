@@ -35,7 +35,6 @@ export async function fetchFeaturedProfilesServer(limit: number = 6): Promise<Pr
   // Fetch all links for these profiles
   const linksByProfileId: Record<number, EnrichedProfileLink[]> = {};
   const styleByProfileId: Record<number, {
-    is_maxi: Profile["is_maxi"];
     profile_card_theme: Profile["profile_card_theme"];
     profile_page_bkgd: Profile["profile_page_bkgd"];
     profile_card_border: Profile["profile_card_border"];
@@ -45,8 +44,7 @@ export async function fetchFeaturedProfilesServer(limit: number = 6): Promise<Pr
     zns_name?: Profile["zns_name"];
   }> = {};
   if (profileIds.length > 0) {
-    const extraSelect = "id,is_maxi,profile_card_theme,profile_page_bkgd,profile_card_border,profile_theme_package,slug,zns_active,zns_name";
-    const fallbackSelect = "id,is_maxi,profile_card_theme,profile_page_bkgd,profile_card_border,profile_theme_package,slug";
+    const extraSelect = "id,profile_card_theme,profile_page_bkgd,profile_card_border,profile_theme_package,slug,zns_active,zns_name";
     const [{ data: linksById }, styleResult] = await Promise.all([
       fetchLinksByProfileIds(supabase, profileIds),
       supabase
@@ -54,9 +52,7 @@ export async function fetchFeaturedProfilesServer(limit: number = 6): Promise<Pr
         .select(extraSelect)
         .in("id", profileIds),
     ]);
-    const styleData = styleResult.error
-      ? (await supabase.from("zcasher").select(fallbackSelect).in("id", profileIds)).data
-      : styleResult.data;
+    const styleData = styleResult.error ? null : styleResult.data;
 
     linksById.forEach((links, id) => {
       linksByProfileId[id] = links.map(enrichLink);
@@ -65,7 +61,6 @@ export async function fetchFeaturedProfilesServer(limit: number = 6): Promise<Pr
     if (styleData) {
       styleData.forEach((styleRow) => {
         styleByProfileId[styleRow.id] = {
-          is_maxi: styleRow.is_maxi as Profile["is_maxi"],
           profile_card_theme: styleRow.profile_card_theme as Profile["profile_card_theme"],
           profile_page_bkgd: styleRow.profile_page_bkgd as Profile["profile_page_bkgd"],
           profile_card_border: styleRow.profile_card_border as Profile["profile_card_border"],

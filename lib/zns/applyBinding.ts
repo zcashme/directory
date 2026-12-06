@@ -31,8 +31,6 @@ const CANDIDATE_FIELDS = [
   "zns_active",
   "zns_claim_txid",
   "zns_address_height",
-  "is_maxi",
-  "maxi_source",
 ].join(",");
 
 function asBoolean(value: unknown): boolean {
@@ -42,10 +40,6 @@ function asBoolean(value: unknown): boolean {
     return normalized === "true" || normalized === "yes" || normalized === "1" || normalized === "y" || normalized === "t";
   }
   return false;
-}
-
-function asMaxiSource(value: unknown): "paid" | "zns" | null {
-  return value === "paid" || value === "zns" ? value : null;
 }
 
 function toCandidate(row: Record<string, unknown>): MatchCandidate {
@@ -59,8 +53,6 @@ function toCandidate(row: Record<string, unknown>): MatchCandidate {
     zns_active: asBoolean(row.zns_active),
     zns_claim_txid: typeof row.zns_claim_txid === "string" ? row.zns_claim_txid : null,
     zns_address_height: typeof row.zns_address_height === "number" ? row.zns_address_height : null,
-    is_maxi: asBoolean(row.is_maxi),
-    maxi_source: asMaxiSource(row.maxi_source),
   };
 }
 

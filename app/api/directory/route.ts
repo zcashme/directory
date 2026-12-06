@@ -33,7 +33,6 @@ interface ZcasherLink {
 
 interface ZcasherStyleRow {
   id: number;
-  is_maxi: boolean | string | number | null;
   slug?: string | null;
   zns_active?: boolean | string | number | null;
   zns_name?: string | null;
@@ -57,7 +56,6 @@ interface DirectoryResult {
   address: string | null;
   address_verified: boolean;
   verified_at: string | null;
-  is_maxi: boolean | string | number | null;
   slug?: string | null;
   zns_active?: boolean | string | number | null;
   zns_name?: string | null;
@@ -412,28 +410,16 @@ export async function GET(request: Request): Promise<Response> {
     }
     linksById.forEach((links, id) => linksMap.set(id, links as ZcasherLink[]));
 
-    const styled = await supabase
+    const { data: detailsRows, error: detailsError } = await supabase
       .from("zcasher")
-      .select("id,is_maxi,slug,zns_active,zns_name")
+      .select("id,slug,zns_active,zns_name")
       .in("id", profileIds);
 
-    let maxiError = styled.error;
-    let maxiRows: ZcasherStyleRow[] | null = (styled.data ?? null) as ZcasherStyleRow[] | null;
-
-    if (maxiError) {
-      const fallback = await supabase
-        .from("zcasher")
-        .select("id,is_maxi,slug")
-        .in("id", profileIds);
-      maxiError = fallback.error;
-      maxiRows = (fallback.data ?? null) as ZcasherStyleRow[] | null;
+    if (detailsError) {
+      return jsonResponse({ error: "profile_details_lookup_failed" }, 500);
     }
 
-    if (maxiError) {
-      return jsonResponse({ error: "maxi_lookup_failed" }, 500);
-    }
-
-    for (const row of (maxiRows || []) as ZcasherStyleRow[]) {
+    for (const row of (detailsRows || []) as ZcasherStyleRow[]) {
       styleMap.set(row.id, row);
     }
   }
@@ -459,7 +445,6 @@ export async function GET(request: Request): Promise<Response> {
       address: p.address,
       address_verified: p.address_verified,
       verified_at: p.last_verified_at,
-      is_maxi: styleRow?.is_maxi ?? null,
       slug: styleRow?.slug ?? null,
       zns_active: styleRow?.zns_active ?? null,
       zns_name: styleRow?.zns_name ?? null,

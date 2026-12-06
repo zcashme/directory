@@ -1,11 +1,11 @@
 /**
  * ZVS OTP Generation using HMAC-SHA256
  *
- * The OTP is deterministically generated from the session ID using HMAC-SHA256.
+ * The OTP is deterministically generated from the session ID and address using HMAC-SHA256.
  * This matches the ZVS backend (Rust) implementation in otp_rules.rs.
  */
 
-import { parseZvsMemo, parseMaxiZvsMemo, parseMaxiOtpZvsMemo } from './session';
+import { parseZvsMemo, parseZeroFeeZvsMemo } from './session';
 
 /**
  * Get the secret seed as hex-decoded bytes (matches ZVS backend)
@@ -32,15 +32,15 @@ function hexToBytes(hex: string): Uint8Array {
 /**
  * Generate a 6-digit OTP from a memo using HMAC-SHA256
  *
- * Matches ZVS backend: HMAC-SHA256(secret_bytes, session_id)
+ * Matches ZVS backend: HMAC-SHA256(secret_bytes, session_id || user_address)
  *
  * @param memo - The ZVS memo string (e.g., "DO NOT MODIFY:{zvs/2026021505421234,u1d9l0a8...}")
  * @returns 6-digit OTP string
  */
 async function generateOtp(memo: string): Promise<string> {
   // Extract session_id and user_address from memo
-  // Auto-detect: try 48-digit maxi OTP, then 24-digit maxi upgrade, then 16-digit standard
-  const parsed = parseMaxiOtpZvsMemo(memo) ?? parseMaxiZvsMemo(memo) ?? parseZvsMemo(memo);
+  // Auto-detect: try 48-digit zero-fee OTP, then 16-digit standard
+  const parsed = parseZeroFeeZvsMemo(memo) ?? parseZvsMemo(memo);
   if (!parsed) {
     throw new Error('Invalid memo format');
   }

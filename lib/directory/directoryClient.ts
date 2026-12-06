@@ -14,7 +14,6 @@ interface DirectoryApiResult {
   address: string | null;
   address_verified: boolean;
   verified_at: string | null;
-  is_maxi: boolean | string | number | null;
   slug?: string | null;
   zns_active?: boolean | string | number | null;
   zns_name?: string | null;
@@ -45,7 +44,6 @@ export function toProfile(r: DirectoryApiResult): Profile {
     nearest_city_name: r.nearest_city_name ?? undefined,
     address: r.address ?? "",
     address_verified: r.address_verified,
-    is_maxi: r.is_maxi ?? undefined,
     zns_active: r.zns_active ?? undefined,
     zns_name: r.zns_name ?? undefined,
     last_verified_at: r.verified_at ?? undefined,

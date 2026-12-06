@@ -12,8 +12,6 @@ export interface MatchCandidate {
   zns_active: boolean;
   zns_claim_txid: string | null;
   zns_address_height: number | null;
-  is_maxi: boolean;
-  maxi_source: "paid" | "zns" | null;
 }
 
 export interface MatchRegistration {

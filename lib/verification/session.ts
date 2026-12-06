@@ -1,7 +1,7 @@
 /**
  * Generate an ASCII session ID for ZVS verification.
- * Default 16 digits for standard verification, 24 digits for Maxi upgrade,
- * 48 digits for zero-fee OTP (ZNS-backed profiles, former Maxi path).
+ * Default 16 digits for standard verification,
+ * 48 digits for zero-fee OTP (ZNS-backed profiles).
  * Uses crypto.getRandomValues for secure random number generation.
  */
 export function generateSessionId(length: number = 16): string {
@@ -41,25 +41,11 @@ export function parseZvsMemo(memo: string): { sessionId: string; userAddress: st
 }
 
 /**
- * Parse a Maxi upgrade ZVS memo string (24-digit session ID)
- * Returns null if the memo format is invalid
- */
-export function parseMaxiZvsMemo(memo: string): { sessionId: string; userAddress: string } | null {
-  const match = memo.match(/\{zvs\/(\d{24}),(.+)\}$/);
-  if (!match) return null;
-
-  return {
-    sessionId: match[1],
-    userAddress: match[2],
-  };
-}
-
-/**
  * Parse a zero-fee OTP memo string (48-digit session ID).
- * Used by ZNS-backed profiles; formerly Maxi OTP.
+ * Used by ZNS-backed profiles.
  * Returns null if the memo format is invalid
  */
-export function parseMaxiOtpZvsMemo(memo: string): { sessionId: string; userAddress: string } | null {
+export function parseZeroFeeZvsMemo(memo: string): { sessionId: string; userAddress: string } | null {
   const match = memo.match(/\{zvs\/(\d{48}),(.+)\}$/);
   if (!match) return null;
 
