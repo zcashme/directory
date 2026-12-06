@@ -7,20 +7,11 @@ import { isValidZnsName, normalizeZnsName, znsNamesMatch } from "@/lib/zns/name"
 import { ensureZnsName, type ZnsResolutionStatus } from "@/lib/zns/ensure";
 import { namespaceContains } from "@/lib/zns/applyBinding";
 import { PROFILE_SUFFIX_RE } from "@/lib/zns/slugs";
-import type { ZnsRegistration } from "@/lib/zns/client";
 
 export type SlugResolution =
   | { kind: "profile"; profile: Profile; znsBound: boolean }
   | { kind: "not-found" };
 
-export function isZnsBoundProfile(
-  profile: Partial<Profile> | null | undefined,
-  registration?: ZnsRegistration | null | undefined
-): boolean {
-  if (isZnsActiveProfile(profile)) return true;
-  if (!profile?.name || !registration) return false;
-  return znsNamesMatch(profile.name, registration.name);
-}
 
 export function buildCanonicalSlug(
   profile: Partial<Profile> | null | undefined,

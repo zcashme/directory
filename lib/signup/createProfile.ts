@@ -3,10 +3,6 @@ import type { Profile } from "@/lib/profile/types";
 import type { CreateProfilePayload, ProfileLinkInput } from "@/lib/api/types";
 import { derivePlatform } from "@/lib/profile/profileLinks";
 
-export async function checkAddressTaken(_address: string): Promise<boolean> {
-  return false;
-}
-
 interface CreateProfileResult {
   data: Profile | null;
   error: Error | null;

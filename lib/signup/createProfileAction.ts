@@ -1,11 +1,10 @@
 "use server";
 
-import { createProfile, insertProfileLinks, checkAddressTaken } from "@/lib/signup/createProfile";
+import { createProfile, insertProfileLinks } from "@/lib/signup/createProfile";
 import { getUsernameJoinAvailability } from "@/lib/zns/availability";
 import { PROTECTED_NAME_SIGNUP_ERROR } from "@/lib/zns/name";
 import type {
   CreateProfileResponse,
-  CheckAddressTakenResponse,
   CheckUsernameAvailabilityResponse,
   CreateProfilePayload,
   ProfileLinkInput,
@@ -79,26 +78,6 @@ export async function insertProfileLinksAction(zcasherId: number, links: Profile
   }
 }
 
-/**
- * Server Action kept for callers that still check UA uniqueness.
- * Multiple profiles and ZNS names may share an address, so this is always false.
- */
-export async function checkAddressTakenAction(address: string): Promise<CheckAddressTakenResponse> {
-  try {
-    if (!address || typeof address !== "string" || !address.trim()) {
-      return { ok: true, taken: false };
-    }
-
-    const taken = await checkAddressTaken(address.trim());
-    return { ok: true, taken };
-  } catch (error) {
-    return {
-      ok: false,
-      error: String((error as Error)?.message || error),
-      taken: false,
-    };
-  }
-}
 
 /**
  * Server Action for checking username availability and verified ownership collisions.

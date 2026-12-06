@@ -66,20 +66,3 @@ export function znsClaimHref(name: string, address?: string | null): string {
   return `${href}?address=${encodeURIComponent(trimmedAddress)}`;
 }
 
-export function zip321Uri(address: string, amount: string = "0", memo: string = ""): string {
-  if (!address) return "";
-  const params: string[] = [];
-  const numericAmount = Number(amount);
-  if (amount && Number.isFinite(numericAmount) && numericAmount > 0) {
-    params.push(`amount=${amount}`);
-  }
-  if (memo) params.push(`memo=${toBase64Url(memo)}`);
-  return params.length ? `zcash:${address}?${params.join("&")}` : `zcash:${address}`;
-}
-
-function toBase64Url(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let bin = "";
-  for (const byte of bytes) bin += String.fromCharCode(byte);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}

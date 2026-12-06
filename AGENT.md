@@ -77,7 +77,7 @@ Constraints that are not obvious from reading one file. Do not break them.
 - **Profile links must be HTTPS.** Localhost, IP addresses and link shorteners are rejected
   (`lib/profile/urlValidation.ts`).
 - **Addresses can be shared.** Multiple profiles and ZNS names may use the same Zcash address;
-  `checkAddressTaken` always returns false on purpose.
+  signup never rejects an address because another profile uses it.
 - **Top-level routes shadow usernames.** `zcash.me/:username` is `app/[slug]`, so any new
   folder in `/app` makes that username unreachable.
 
