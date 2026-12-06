@@ -31,13 +31,6 @@ interface ZcasherLink {
   zcasher_id: number;
 }
 
-interface ZcasherStyleRow {
-  id: number;
-  slug?: string | null;
-  zns_active?: boolean | string | number | null;
-  zns_name?: string | null;
-}
-
 interface LinkOutput {
   id: number;
   label: string;
@@ -83,6 +76,9 @@ const PROFILE_FIELDS = [
   "nearest_city_name",
   "last_verified_at",
   "link_search_text",
+  "slug",
+  "zns_active",
+  "zns_name",
 ].join(",");
 
 const ZNS_ENSURE_TIMEOUT_MS = 5_000;
@@ -401,7 +397,6 @@ export async function GET(request: Request): Promise<Response> {
   // Fetch links for all profiles in batch
   const profileIds = resultsToReturn.map((p) => p.id);
   const linksMap: Map<number, ZcasherLink[]> = new Map();
-  const styleMap: Map<number, ZcasherStyleRow> = new Map();
 
   if (profileIds.length > 0) {
     const { data: linksById, error: linksError } = await fetchLinksByProfileIds(supabase, profileIds);
@@ -409,19 +404,6 @@ export async function GET(request: Request): Promise<Response> {
       return jsonResponse({ error: "links_lookup_failed" }, 500);
     }
     linksById.forEach((links, id) => linksMap.set(id, links as ZcasherLink[]));
-
-    const { data: detailsRows, error: detailsError } = await supabase
-      .from("zcasher")
-      .select("id,slug,zns_active,zns_name")
-      .in("id", profileIds);
-
-    if (detailsError) {
-      return jsonResponse({ error: "profile_details_lookup_failed" }, 500);
-    }
-
-    for (const row of (detailsRows || []) as ZcasherStyleRow[]) {
-      styleMap.set(row.id, row);
-    }
   }
 
   // Transform to response format
@@ -433,7 +415,6 @@ export async function GET(request: Request): Promise<Response> {
     const unauthenticated_links: LinkOutput[] = profileLinks
       .filter((l) => !l.is_verified)
       .map((l) => ({ id: l.id, label: l.label, url: l.url, platform: l.platform, is_verified: l.is_verified }));
-    const styleRow = styleMap.get(p.id);
 
     return {
       id: p.id,
@@ -445,9 +426,9 @@ export async function GET(request: Request): Promise<Response> {
       address: p.address,
       address_verified: p.address_verified,
       verified_at: p.last_verified_at,
-      slug: styleRow?.slug ?? null,
-      zns_active: styleRow?.zns_active ?? null,
-      zns_name: styleRow?.zns_name ?? null,
+      slug: p.slug ?? null,
+      zns_active: p.zns_active ?? null,
+      zns_name: p.zns_name ?? null,
       authenticated_links,
       unauthenticated_links,
     };

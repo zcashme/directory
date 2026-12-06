@@ -317,7 +317,7 @@ All errors return a JSON object with an `error` field:
 | 400 | `invalid_username`, `missing_parameters` | Bad request |
 | 401 | `unauthorized` | API key missing or invalid |
 | 404 | `not_found`, `no_address` | Username or handle not found |
-| 500 | `search_failed`, `lookup_failed`, `links_lookup_failed`, `profile_details_lookup_failed` | Server error |
+| 500 | `search_failed`, `lookup_failed`, `links_lookup_failed` | Server error |
 | 503 | `service_unavailable` | Service temporarily down |
 
 ---
@@ -399,7 +399,7 @@ results.forEach(profile => {
 
 - **2026-12:** Updated `/api/directory` response
   - Removed `is_maxi` (always `false` since Maxi was retired)
-  - Renamed the details lookup error from `maxi_lookup_failed` to `profile_details_lookup_failed`
+  - Removed the details lookup error (`maxi_lookup_failed`); `slug`, `zns_active` and `zns_name` now come with the search results
 - **2026-03:** Added public `/api/lookup/{username}` endpoint
   - No authentication required
   - CORS enabled for browser-based clients
