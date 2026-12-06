@@ -33,10 +33,7 @@
   },
   "exclude": [
     "node_modules",
-    "verification-service",
-    "lint",
-    "auth-service",
-    "**/*.test.ts"
+    "auth-service"
   ],
   "include": [
     "next-env.d.ts",

@@ -26,15 +26,6 @@ export function cityDisplayLabel(city: Pick<WorldCity, "city" | "city_ascii" | "
   return `${name}, ${city.admin_name}, ${city.country}`;
 }
 
-export function findCityByLabel(label: string, cities: WorldCity[]): WorldCity | null {
-  const needle = label.trim().toLowerCase();
-  if (!needle) return null;
-  for (const city of cities) {
-    if (cityDisplayLabel(city).toLowerCase() === needle) return city;
-  }
-  return null;
-}
-
 function toPublicCity(city: WorldCity): City {
   return {
     city: city.city,
