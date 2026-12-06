@@ -14,8 +14,6 @@ import type { ProfileCardTextScale } from "@/ui/profile/ProfileCard";
 import { emitNavigationProgressStart } from "@/lib/navigation/navigationProgress";
 import { useJoinModal } from "@/ui/signup/JoinModalContext";
 
-const SHOW_TEMP_CARD_TUNER = false;
-const SHOW_LAYOUT_POSITION_TUNER = false;
 
 interface FannedCardAvatarProps {
   profile: Profile;
@@ -268,9 +266,6 @@ function isTypingInEditableField(target: EventTarget | null): boolean {
 
 function FeaturedCardsSection({ profiles, onCardClick }: FeaturedCardsSectionProps) {
   type TunerScale = ProfileCardTextScale & { avatar: number };
-  type TunerKey = keyof TunerScale;
-  type LayoutTunerValues = { headlineY: number; carouselY: number };
-  type LayoutTunerKey = keyof LayoutTunerValues;
   const defaultScale: TunerScale = {
     displayName: 1.4,
     verifiedBadge: 1,
@@ -287,29 +282,12 @@ function FeaturedCardsSection({ profiles, onCardClick }: FeaturedCardsSectionPro
     viewProfile: 1.45,
     avatar: 1,
   };
-  const controls: { key: TunerKey; label: string }[] = [
-    { key: "displayName", label: "Display Name" },
-    { key: "verifiedBadge", label: "Verified Badge" },
-    { key: "username", label: "Username" },
-    { key: "bio", label: "Bio" },
-    { key: "meta", label: "Meta Line" },
-    { key: "address", label: "Address Pill" },
-    { key: "addressCopy", label: "Address Copy Btn" },
-    { key: "linkIcon", label: "Link Icons" },
-    { key: "linkLabel", label: "Link Labels" },
-    { key: "linkDomain", label: "Link Domains" },
-    { key: "linkMore", label: "Link +More" },
-    { key: "linkCopy", label: "Link Copy Btn" },
-    { key: "viewProfile", label: "View Profile Bar" },
-    { key: "avatar", label: "Avatar" },
-  ];
   const [isMobile, setIsMobile] = useState<boolean>(false);
   const [hasTouchInput, setHasTouchInput] = useState<boolean>(false);
   const [activeCardIndex, setActiveCardIndex] = useState<number>(0);
-  const [scale, setScale] = useState<TunerScale>(defaultScale);
-  const [layoutTune, setLayoutTune] = useState<LayoutTunerValues>({ headlineY: -64, carouselY: -40 });
-  const [copyLabel, setCopyLabel] = useState<string>("Copy");
-  const [copyLayoutLabel, setCopyLayoutLabel] = useState<string>("Copy");
+  // Finalized values from the retired card/layout tuners (they never change at runtime).
+  const scale = defaultScale;
+  const layoutTune = { headlineY: -64, carouselY: -40 };
   const [animatedHeadline, setAnimatedHeadline] = useState<string>("");
   const [isTypedNameComplete, setIsTypedNameComplete] = useState<boolean>(false);
   const [isNameHoverPaused, setIsNameHoverPaused] = useState<boolean>(false);
@@ -614,87 +592,6 @@ function FeaturedCardsSection({ profiles, onCardClick }: FeaturedCardsSectionPro
     if (Date.now() < suppressTapUntilRef.current) return;
     onCardClick(profile);
   };
-  const step = 0.05;
-  const minScale = 0.7;
-  const maxScale = 1.8;
-  const adjustScale = (key: TunerKey, delta: number) => {
-    setScale((prev) => {
-      const next = Math.min(maxScale, Math.max(minScale, Number((prev[key] + delta).toFixed(2))));
-      return { ...prev, [key]: next };
-    });
-  };
-  const resetScales = () => setScale(defaultScale);
-  const basePxByKey: Record<TunerKey, number> = isMobile
-    ? {
-        displayName: 18,
-        verifiedBadge: 16,
-        username: 9,
-        bio: 8,
-        meta: 8,
-        address: 8,
-        addressCopy: 12,
-        linkIcon: 12,
-        linkLabel: 8,
-        linkDomain: 7,
-        linkMore: 7,
-        linkCopy: 12,
-        viewProfile: 7,
-        avatar: 80,
-      }
-    : {
-        displayName: 20,
-        verifiedBadge: 16,
-        username: 10,
-        bio: 9,
-        meta: 9,
-        address: 9,
-        addressCopy: 12,
-        linkIcon: 14,
-        linkLabel: 9,
-        linkDomain: 8,
-        linkMore: 8,
-        linkCopy: 12,
-        viewProfile: 8,
-        avatar: 100,
-      };
-  const absolutePx = (key: TunerKey) => Number((basePxByKey[key] * scale[key]).toFixed(1));
-  const copyTunerValues = async () => {
-    const lines = controls.map((control) => `${control.label}: ${scale[control.key].toFixed(2)}x (${absolutePx(control.key)}px)`);
-    const payload = [
-      "Carousel card tuner values:",
-      ...lines,
-    ].join("\n");
-    try {
-      await navigator.clipboard.writeText(payload);
-      setCopyLabel("Copied");
-      setTimeout(() => setCopyLabel("Copy"), 1500);
-    } catch {
-      setCopyLabel("Failed");
-      setTimeout(() => setCopyLabel("Copy"), 1500);
-    }
-  };
-  const layoutStep = 2;
-  const adjustLayout = (key: LayoutTunerKey, delta: number) => {
-    setLayoutTune((prev) => ({ ...prev, [key]: prev[key] + delta }));
-  };
-  const resetLayoutTuner = () => {
-    setLayoutTune({ headlineY: -64, carouselY: -40 });
-  };
-  const copyLayoutValues = async () => {
-    const payload = [
-      "Homepage position tuner values:",
-      `headlineY: ${layoutTune.headlineY}px`,
-      `carouselY: ${layoutTune.carouselY}px`,
-    ].join("\n");
-    try {
-      await navigator.clipboard.writeText(payload);
-      setCopyLayoutLabel("Copied");
-      setTimeout(() => setCopyLayoutLabel("Copy"), 1500);
-    } catch {
-      setCopyLayoutLabel("Failed");
-      setTimeout(() => setCopyLayoutLabel("Copy"), 1500);
-    }
-  };
   const textScaleOverrides: ProfileCardTextScale = {
     displayName: scale.displayName,
     verifiedBadge: scale.verifiedBadge,
@@ -792,111 +689,6 @@ function FeaturedCardsSection({ profiles, onCardClick }: FeaturedCardsSectionPro
             />
           ))}
         </div>
-      )}
-      {SHOW_LAYOUT_POSITION_TUNER && (
-      <div className="max-w-xl mx-auto mt-4 rounded-xl border border-gray-300 bg-white/80 p-3 shadow-sm">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Homepage Position Tuner</p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={resetLayoutTuner}
-              className="text-xs px-2 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700"
-            >
-              Reset
-            </button>
-            <button
-              type="button"
-              onClick={copyLayoutValues}
-              className="text-xs px-2 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 min-w-[58px]"
-            >
-              {copyLayoutLabel}
-            </button>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {([
-            { key: "headlineY", label: "headlineY" },
-            { key: "carouselY", label: "carouselY" },
-          ] as { key: LayoutTunerKey; label: string }[]).map((control) => (
-            <div key={control.key} className="flex items-center justify-between rounded-md border border-gray-200 bg-white px-2 py-1.5">
-              <span className="text-xs text-gray-700">{control.label}</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => adjustLayout(control.key, -layoutStep)}
-                  className="h-6 w-6 rounded border border-gray-300 text-sm leading-none text-gray-700 hover:bg-gray-50"
-                  aria-label={`Move ${control.label} up`}
-                >
-                  -
-                </button>
-                <span className="w-24 text-center text-[11px] text-gray-600 tabular-nums">
-                  {layoutTune[control.key]}px
-                </span>
-                <button
-                  type="button"
-                  onClick={() => adjustLayout(control.key, layoutStep)}
-                  className="h-6 w-6 rounded border border-gray-300 text-sm leading-none text-gray-700 hover:bg-gray-50"
-                  aria-label={`Move ${control.label} down`}
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      )}
-      {SHOW_TEMP_CARD_TUNER && (
-      <div className="max-w-3xl mx-auto mt-4 rounded-xl border border-gray-300 bg-white/80 p-3 shadow-sm">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Temporary Card Tuner</p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={resetScales}
-              className="text-xs px-2 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700"
-            >
-              Reset
-            </button>
-            <button
-              type="button"
-              onClick={copyTunerValues}
-              className="text-xs px-2 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 min-w-[58px]"
-            >
-              {copyLabel}
-            </button>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          {controls.map((control) => (
-            <div key={control.key} className="flex items-center justify-between rounded-md border border-gray-200 bg-white px-2 py-1.5">
-              <span className="text-xs text-gray-700">{control.label}</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => adjustScale(control.key, -step)}
-                  className="h-6 w-6 rounded border border-gray-300 text-sm leading-none text-gray-700 hover:bg-gray-50"
-                  aria-label={`Decrease ${control.label}`}
-                >
-                  -
-                </button>
-                <span className="w-28 text-center text-[11px] text-gray-600 tabular-nums">
-                  {scale[control.key].toFixed(2)}x | {absolutePx(control.key)}px
-                </span>
-                <button
-                  type="button"
-                  onClick={() => adjustScale(control.key, step)}
-                  className="h-6 w-6 rounded border border-gray-300 text-sm leading-none text-gray-700 hover:bg-gray-50"
-                  aria-label={`Increase ${control.label}`}
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
       )}
     </div>
   );
