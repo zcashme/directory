@@ -1,4 +1,4 @@
-import type { Profile, ProfileLink } from "@/lib/profile/types";
+import type { Profile } from "@/lib/profile/types";
 
 /**
  * Standard success response wrapper
@@ -23,13 +23,6 @@ interface ErrorResponse<T = null> {
  * Generic API response discriminated union
  */
 export type APIResponse<T> = SuccessResponse<T> | ErrorResponse<T>;
-
-/**
- * Profile links batch response
- */
-export type GetProfileLinksBatchResponse = APIResponse<
-  Record<string, ProfileLink[]>
->;
 
 /**
  * OTP confirmation API response
@@ -75,12 +68,6 @@ export interface ProfileLinkInput {
 /**
  * Check address taken response
  */
-export interface CheckAddressTakenResponse {
-  ok: boolean;
-  taken: boolean;
-  error?: string;
-}
-
 export interface CheckUsernameAvailabilityResponse {
   ok: boolean;
   exists: boolean;

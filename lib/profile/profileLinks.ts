@@ -121,18 +121,6 @@ export function extractDomain(url: string): string {
   }
 }
 
-export const getLinkIcon = (url: string = ""): StaticImageData => {
-  const domain = extractDomain(url ?? "");
-  const entry = KNOWN_DOMAINS[domain];
-  return entry?.icon ?? FALLBACK_ICON;
-};
-
-export const getLinkLabel = (url: string = ""): string => {
-  const domain = extractDomain(url ?? "");
-  const entry = KNOWN_DOMAINS[domain];
-  return entry?.label ?? domain ?? "Link";
-};
-
 type SocialPlatform = "X" | "GitHub" | "Instagram" | "Reddit" | "LinkedIn" | "Discord" | "TikTok" | "Bluesky" | "Mastodon" | "Snapchat" | "Telegram" | "PGPZ";
 
 const PLATFORM_BY_DOMAIN: Record<string, SocialPlatform> = {
@@ -175,14 +163,6 @@ export const getSocialHandle = (url: string = "", platform?: string | null): str
   const parts = cleaned.split("/");
   const last = parts[parts.length - 1] ?? "";
   return decodeURIComponent(last);
-};
-
-export const getSocialDisplay = (link: ProfileLink): string => {
-  if (!link) return "";
-  if (link.platform === "Discord" && link.is_verified && link.label) {
-    return link.label;
-  }
-  return getSocialHandle(link.url ?? "", link.platform);
 };
 
 function getPgpzMemberDisplayName(rawUrl: string): string | null {

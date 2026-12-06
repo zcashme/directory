@@ -4,9 +4,6 @@ export const INLINE_SELECTOR_TRIGGER_CLASSES =
 export const OUTLINE_ACTION_BUTTON_CLASSES =
   "flex items-center gap-1 border rounded-xl px-3 py-2 text-md transition-all duration-200 border-gray-800 text-gray-700 hover:border-[var(--color-brand-blue)] hover:text-[var(--color-brand-blue)] active:text-[var(--color-brand-blue)] whitespace-nowrap";
 
-export const INLINE_ACTION_BUTTON_CLASSES =
-  "flex items-center gap-1 px-3 pl-0 py-2 text-md transition-all duration-200 text-gray-700 hover:text-[var(--color-brand-blue)] active:text-[var(--color-brand-blue)] whitespace-nowrap";
-
 export const PROFILE_CARD_MODAL_CHROME_CLASSES =
   "rounded-[26px] border border-black/70 bg-white/90 backdrop-blur-md shadow-[0_16px_40px_rgba(17,24,39,0.18)] transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] will-change-transform hover:scale-[1.02] hover:shadow-[0_0_10px_rgba(17,24,39,0.3)] focus-within:shadow-[0_0_10px_rgba(17,24,39,0.3)]";
 
