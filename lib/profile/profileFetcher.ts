@@ -28,18 +28,9 @@ async function findProfileByName(supabase: any, name: string): Promise<Profile |
   const { data } = await supabase
     .from("zcasher_searchable")
     .select("*")
-    .or(`name.ilike.${nameAsSpace},name.ilike.${name}`)
-    .limit(20);
-
-  const fromSearchable = pickNameMatch((data ?? []) as Profile[], name);
-  if (fromSearchable) return fromSearchable;
-
-  const { data: rows } = await supabase
-    .from("zcasher")
-    .select("*")
     .or(`name.ilike.${nameAsSpace},name.ilike.${name},slug.eq.${name}`)
     .limit(20);
-  return pickNameMatch((rows ?? []) as Profile[], name);
+  return pickNameMatch((data ?? []) as Profile[], name);
 }
 
 async function fetchRowById(supabase: any, id: number): Promise<Profile | null> {
@@ -49,15 +40,7 @@ async function fetchRowById(supabase: any, id: number): Promise<Profile | null> 
     .eq("id", id)
     .limit(1)
     .maybeSingle();
-  if (data) return data as Profile;
-
-  const { data: row } = await supabase
-    .from("zcasher")
-    .select("*")
-    .eq("id", id)
-    .limit(1)
-    .maybeSingle();
-  return (row as Profile) ?? null;
+  return (data as Profile) ?? null;
 }
 
 async function hydrateProfile(
@@ -66,48 +49,6 @@ async function hydrateProfile(
 ): Promise<Profile> {
   const { data: profileLinks } = await fetchLinksForProfileId(supabase, profile.id);
   profile.links = profileLinks;
-
-  const extraSelect = [
-    "profile_card_theme",
-    "profile_page_bkgd",
-    "profile_card_border",
-    "profile_theme_package",
-    "slug",
-    "zns_name",
-    "zns_active",
-    "zns_claim_txid",
-    "zns_bound_height",
-    "zns_last_action",
-    "zns_expires_at",
-    "zns_address_height",
-  ].join(",");
-
-  const extraResult = await supabase
-    .from("zcasher")
-    .select(extraSelect)
-    .eq("id", profile.id)
-    .limit(1)
-    .maybeSingle();
-
-  const extra: Record<string, unknown> | null =
-    extraResult.data && typeof extraResult.data === "object"
-      ? extraResult.data as unknown as Record<string, unknown>
-      : null;
-
-  if (extra) {
-    const row = extra;
-    profile.profile_card_theme = row.profile_card_theme as Profile["profile_card_theme"];
-    profile.profile_page_bkgd = row.profile_page_bkgd as Profile["profile_page_bkgd"];
-    profile.profile_card_border = row.profile_card_border as Profile["profile_card_border"];
-    profile.profile_theme_package = row.profile_theme_package as Profile["profile_theme_package"];
-    if (typeof row.slug === "string") profile.slug = row.slug;
-    if (typeof row.zns_name === "string" || row.zns_name === null) profile.zns_name = row.zns_name as string | null;
-    if (row.zns_active !== undefined) profile.zns_active = row.zns_active as Profile["zns_active"];
-    if (typeof row.zns_claim_txid === "string" || row.zns_claim_txid === null) {
-      profile.zns_claim_txid = row.zns_claim_txid as string | null;
-    }
-  }
-
   return profile;
 }
 
@@ -138,16 +79,6 @@ export const fetchProfileForSlug = cache(async function fetchProfileForSlug(rawS
     .limit(1)
     .maybeSingle();
   profile = data || null;
-
-  if (!profile) {
-    const { data: row } = await supabase
-      .from("zcasher")
-      .select("*")
-      .eq("slug", slug)
-      .limit(1)
-      .maybeSingle();
-    profile = row || null;
-  }
 
   // Try username-discriminator pattern (e.g., zooko-132)
   // Only for single-dash patterns (exclude multi-dash like "my-profile-name-123")
