@@ -74,11 +74,10 @@ export async function getDuplicateNameCount(name: string): Promise<number> {
   const supabase = createSupabaseServerClient();
   if (!supabase) return 0;
 
-  // Escape LIKE wildcards so the name is matched literally (case-insensitive).
   const { count, error } = await supabase
     .from("zcasher")
     .select("id", { count: "exact", head: true })
-    .ilike("name", name.trim().replace(/[\\%_]/g, "\\$&"));
+    .ilike("name", name.trim());
 
   if (error) {
     return 0;
