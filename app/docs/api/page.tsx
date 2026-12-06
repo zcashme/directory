@@ -32,7 +32,7 @@ export default function ApiDocsPage() {
           <p className="text-gray-700 mb-6">
             The Directory API provides access to Zcash.me user profiles, addresses, and verified social links.
             For wallet integration documentation, see the{" "}
-            <a href="https://github.com/zcashme/directory/blob/main/WALLET_API_README.md" className="text-[var(--color-brand-blue)] hover:underline" target="_blank" rel="noopener noreferrer">Wallet API Guide</a>.
+            <a href="https://github.com/zcashme/directory/blob/main/docs/wallet-api.md" className="text-[var(--color-brand-blue)] hover:underline" target="_blank" rel="noopener noreferrer">Wallet API Guide</a>.
           </p>
 
           <div className="space-y-6">
