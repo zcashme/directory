@@ -9,8 +9,8 @@ export async function getProfileCount(): Promise<number> {
   if (!supabase) return 0;
 
   const { count, error } = await supabase
-    .from("zcasher_searchable")
-    .select("*", { count: "exact", head: true });
+    .from("zcasher")
+    .select("id", { count: "exact", head: true });
 
   if (error) {
     return 0;
@@ -75,8 +75,8 @@ export async function getDuplicateNameCount(name: string): Promise<number> {
   if (!supabase) return 0;
 
   const { count, error } = await supabase
-    .from("zcasher_searchable")
-    .select("*", { count: "exact", head: true })
+    .from("zcasher")
+    .select("id", { count: "exact", head: true })
     .ilike("name", name.trim());
 
   if (error) {
