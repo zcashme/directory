@@ -48,7 +48,6 @@ export interface CreateProfilePayload {
   nearest_city_name?: string;
   country?: string;
   iso2?: string;
-  created_at?: string;
   links?: ProfileLinkInput[];
 }
 

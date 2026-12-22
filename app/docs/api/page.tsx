@@ -156,7 +156,7 @@ export default function ApiDocsPage() {
               <h3 className="font-semibold text-gray-900 mb-2">2. Confirm</h3>
               <p className="text-sm text-gray-600 mb-3">
                 Send the code and only the fields to change: <code>display_name</code>, <code>bio</code>,{" "}
-                <code>nearest_city_name</code> or <code>address</code>. Without <code>edits</code>, the address is only marked as verified.
+                <code>nearest_city_name</code> or <code>address</code>. Display names can have up to 32 characters and bios up to 100. If an edit is refused, nothing is saved and the same code still works. Without <code>edits</code>, the address is only marked as verified.
               </p>
               <pre className="p-3 bg-gray-900 text-gray-100 rounded overflow-x-auto text-sm">
 {`{

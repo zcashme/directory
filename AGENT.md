@@ -73,10 +73,14 @@ Constraints that are not obvious from reading one file. Do not break them.
   `is_verified`/`verified_at` on it. Never insert a link, re-point or rename one, or touch the
   profile or avatar. `sessionStorage` is untrusted; the database row is authoritative.
 - **Avatars live only in Supabase storage** at `avatars/{profileId}_zmp.png` (bucket `zcashme`,
-  `lib/profile/avatarStorage.ts`). `profile_image_url` is never an external URL; OAuth avatars
-  are downloaded and re-uploaded.
-- **Profile links must be HTTPS.** Localhost, IP addresses and link shorteners are rejected
-  (`lib/profile/urlValidation.ts`).
+  `lib/profile/avatarStorage.ts`). `profile_image_url` is never an external URL, and the server
+  never downloads an image from an address a caller sends.
+- **Profile rules are enforced on the server.** Signup and verified edits share
+  `lib/profile/profileRules.ts` (lengths, up to 20 links, HTTPS only, no localhost, IP addresses or
+  link shorteners) and `getUsernameError` (`lib/zns/availability.ts`). The forms repeat them only
+  to help people. Check everything before writing anything.
+- **A verified badge belongs to one URL.** Changing a link's URL removes the badge, and a link's
+  platform and label come from its URL (`lib/verification/linkEdits.ts`).
 - **Addresses can be shared.** Multiple profiles and ZNS names may use the same Zcash address;
   signup never rejects an address because another profile uses it.
 - **Top-level routes shadow usernames.** `zcash.me/:username` is `app/[slug]`, so any new

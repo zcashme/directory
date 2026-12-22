@@ -129,8 +129,8 @@ export async function verifyDomainDns(
   const matched = flat.some((record) => record === expectedValue);
   if (!matched) return { ok: false, error: "txt-mismatch" };
 
-  // 6. Update the row in place.
-  const { error: updateError } = await supabase
+  // 6. Update the row in place, unless its URL changed during the check.
+  const { data: updated, error: updateError } = await supabase
     .from("zcasher_links")
     .update({
       is_verified: true,
@@ -138,8 +138,11 @@ export async function verifyDomainDns(
       updated_at: new Date().toISOString(),
       verified_at: new Date().toISOString(),
     })
-    .eq("id", link.id);
+    .eq("id", link.id)
+    .eq("url", link.url)
+    .select("id");
   if (updateError) return { ok: false, error: "internal-error", details: updateError.message };
+  if (!updated?.length) return { ok: false, error: "link-not-found" };
 
   return { ok: true };
 }

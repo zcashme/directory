@@ -2,13 +2,11 @@ import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
 import type { ConfirmOtpResponse, ProfileEditsPayload } from "@/lib/api/types";
-import { getProtectedNameInfo } from "@/lib/zns/availability";
-import { normalizeZnsName, PROTECTED_NAME_SIGNUP_ERROR, znsUpdateHref } from "@/lib/zns/name";
+import { getUsernameError } from "@/lib/zns/availability";
+import { INVALID_USERNAME_ERROR, znsUpdateHref } from "@/lib/zns/name";
 import { resolveZnsName, ZnsUnavailableError } from "@/lib/zns/client";
-import { derivePlatform } from "@/lib/profile/profileLinks";
-import { normalizeSocialUsername } from "@/lib/profile/usernameNormalizer";
-import type { SocialPlatform } from "@/lib/profile/usernameNormalizer";
-import { normalizeUrl } from "@/lib/profile/urlValidation";
+import { getProfileTextError } from "@/lib/profile/profileRules";
+import { planLinkEdits, type StoredLink } from "@/lib/verification/linkEdits";
 import { getVerificationAddressError } from "@/lib/profile/zcashAddress";
 import {
   getProfileCardTheme,
@@ -27,7 +25,6 @@ import {
   ALLOWED_AVATAR_EXTENSIONS,
   avatarPath,
   removeExistingAvatar,
-  downloadAndStoreAvatar,
 } from "@/lib/profile/avatarStorage";
 
 const AVATAR_HISTORY_FOLDER = "avatar_history";
@@ -85,84 +82,6 @@ function decodeBase64ToBytes(base64Data: string): Uint8Array | null {
   } catch {
     return null;
   }
-}
-
-const SOCIAL_PLATFORMS = new Set<SocialPlatform>([
-  "X",
-  "GitHub",
-  "Instagram",
-  "Reddit",
-  "LinkedIn",
-  "Discord",
-  "TikTok",
-  "Bluesky",
-  "Mastodon",
-  "Snapchat",
-  "Telegram",
-  "PGPZ",
-  "Other",
-]);
-
-const PGPZ_LABEL_PATTERN = /^PGPZ-[0-9A-F]{10}$/;
-
-/**
- * If the link is a PGPZ proof link with a valid challenge code, return the
- * normalised label and isVerified=true so it is visible to the PGPZ lookup
- * API.  The code may be supplied as the explicit label or embedded in the
- * URL (e.g. https://community.pgpz.org/challenge/PGPZ-XXXXXXXXXX).
- */
-function resolvePgpzLinkInput(link: {
-  url: string;
-  label?: string;
-  platform?: string;
-}): { label: string; isVerified: boolean } | null {
-  const resolvedPlatform = (link.platform ?? derivePlatform(link.url) ?? "Other").trim();
-  if (resolvedPlatform !== "PGPZ") return null;
-
-  const explicitLabel = (link.label ?? "").trim();
-  if (explicitLabel && PGPZ_LABEL_PATTERN.test(explicitLabel)) {
-    return { label: explicitLabel, isVerified: true };
-  }
-
-  const url = (link.url ?? "").trim();
-  const match = url.match(/PGPZ-[0-9A-F]{10}/);
-  if (match) {
-    return { label: match[0], isVerified: true };
-  }
-
-  return null;
-}
-
-function isSocialPlatform(value: string): value is SocialPlatform {
-  return SOCIAL_PLATFORMS.has(value as SocialPlatform);
-}
-
-function toPrettyDomain(rawUrl: string): string {
-  const trimmed = (rawUrl || "").trim();
-  if (!trimmed) return "";
-  const normalized = normalizeUrl(trimmed);
-  try {
-    const host = new URL(normalized).hostname || "";
-    return host.replace(/^www\./i, "") || trimmed;
-  } catch {
-    return trimmed.replace(/^https?:\/\//i, "").replace(/\/$/, "");
-  }
-}
-
-function deriveLinkLabelForSave(link: { url: string; label?: string; platform?: string }): string {
-  const explicit = (link.label ?? "").trim();
-  if (explicit) return explicit;
-
-  const url = (link.url ?? "").trim();
-  if (!url) return "";
-
-  const inferredPlatform = (link.platform ?? derivePlatform(url) ?? "Other").trim();
-  if (!isSocialPlatform(inferredPlatform) || inferredPlatform === "Other") {
-    return toPrettyDomain(url);
-  }
-
-  const handle = normalizeSocialUsername(url, inferredPlatform);
-  return handle || toPrettyDomain(url);
 }
 
 /**
@@ -230,6 +149,10 @@ export async function saveVerifiedProfile(
       };
     }
 
+    const refuse = (error: string): ConfirmOtpResponse => ({ ok: false, error, data: { status: "invalid" } });
+
+    if (edits?.name !== undefined && typeof edits.name !== "string") return refuse(INVALID_USERNAME_ERROR);
+
     // An explicitly cleared username means profile deletion, as promised by
     // the editor. Never perform this before proving ownership of its address.
     if (edits?.name !== undefined && edits.name.trim() === "") {
@@ -262,6 +185,26 @@ export async function saveVerifiedProfile(
       return { ok: true, data: { status: "deleted" } };
     }
 
+    // Check every edit before writing anything, so a refused edit changes nothing
+    // and the owner can fix it and send the same code again.
+    const textError = getProfileTextError(edits ?? {});
+    if (textError) return refuse(textError);
+    // Never fetch an image from an address the caller chose.
+    if (edits?.profile_image_url) return refuse("Upload a picture instead of linking to one.");
+
+    if (edits?.name?.trim() && edits.name !== profile.name) {
+      const nameError = await getUsernameError(edits.name, profileId, profile.name as string);
+      if (nameError) return refuse(nameError);
+    }
+
+    const { data: storedLinks, error: storedLinksError } = await supabase
+      .from("zcasher_links")
+      .select("id, url, label, platform, is_verified")
+      .eq("zcasher_id", profileId);
+    if (storedLinksError) throw new Error(`Link lookup failed: ${storedLinksError.message}`);
+    const linkPlan = planLinkEdits(edits?.links, (storedLinks ?? []) as StoredLink[]);
+    if (!linkPlan.ok) return refuse(linkPlan.error);
+
     // --- Apply profile update -----------------------------------------------
     const now = new Date().toISOString();
     const profileUpdate: Record<string, unknown> = {
@@ -291,79 +234,6 @@ export async function saveVerifiedProfile(
       };
     }
 
-    if (removeProfileImage) {
-      await copyAvatarToHistory(supabase, profileId);
-      const removeExisting = await removeExistingAvatar(supabase, profileId);
-      if (!removeExisting.ok) {
-        return {
-          ok: false,
-          error: removeExisting.error || "Failed to delete profile image.",
-          data: { status: "error" },
-        };
-      }
-      profileUpdate.profile_image_url = null;
-    }
-
-    if (!removeProfileImage && edits?.avatar_upload) {
-      const { mimeType, extension, base64Data, sizeBytes, width, height } = edits.avatar_upload;
-      const normalizedMimeType = (mimeType || "").toLowerCase();
-      const normalizedExtension = (extension || "").toLowerCase();
-
-      if (!ALLOWED_AVATAR_MIME_TYPES.has(normalizedMimeType)) {
-        return { ok: false, error: "Unsupported avatar format.", data: { status: "invalid" } };
-      }
-      if (!ALLOWED_AVATAR_EXTENSIONS.has(normalizedExtension)) {
-        return { ok: false, error: "Unsupported avatar file extension.", data: { status: "invalid" } };
-      }
-      if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_AVATAR_SIZE_BYTES) {
-        return { ok: false, error: "Avatar file exceeds the 2 MB limit.", data: { status: "invalid" } };
-      }
-      if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-        return { ok: false, error: "Invalid avatar dimensions.", data: { status: "invalid" } };
-      }
-
-      const fileBytes = decodeBase64ToBytes(base64Data);
-      if (!fileBytes) {
-        return { ok: false, error: "Could not decode avatar image.", data: { status: "invalid" } };
-      }
-      if (fileBytes.byteLength > MAX_AVATAR_SIZE_BYTES) {
-        return { ok: false, error: "Avatar file exceeds the 2 MB limit.", data: { status: "invalid" } };
-      }
-
-      await copyAvatarToHistory(supabase, profileId);
-      const removeExisting = await removeExistingAvatar(supabase, profileId);
-      if (!removeExisting.ok) {
-        return { ok: false, error: removeExisting.error || "Failed to replace existing avatar.", data: { status: "error" } };
-      }
-
-      const path = avatarPath(profileId);
-      const { error: uploadError } = await supabase.storage
-        .from(AVATAR_BUCKET)
-        .upload(path, fileBytes, {
-          contentType: normalizedMimeType,
-          upsert: true,
-        });
-
-      if (uploadError) {
-        return {
-          ok: false,
-          error: uploadError.message || "Failed to upload avatar image.",
-          data: { status: "error" },
-        };
-      }
-
-      const { data: publicData } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
-      uploadedAvatarUrl = publicData?.publicUrl || null;
-      if (!uploadedAvatarUrl) {
-        return {
-          ok: false,
-          error: "Avatar uploaded, but public URL generation failed.",
-          data: { status: "error" },
-        };
-      }
-      profileUpdate.profile_image_url = uploadedAvatarUrl;
-    }
-
     if (edits) {
       if (edits.name !== undefined) {
         if (znsActive) {
@@ -373,22 +243,10 @@ export async function saveVerifiedProfile(
             data: { status: "invalid" },
           };
         }
-        const nextName = normalizeZnsName(String(edits.name ?? ""));
-        const currentName = normalizeZnsName(String(profile.name ?? ""));
-        if (nextName && nextName !== currentName) {
-          const protectedName = await getProtectedNameInfo(nextName);
-          if (protectedName.kind !== "none") {
-            return {
-              ok: false,
-              error: PROTECTED_NAME_SIGNUP_ERROR,
-              data: { status: "invalid" },
-            };
-          }
-        }
         profileUpdate.name = edits.name;
       }
-      if (edits.display_name !== undefined) profileUpdate.display_name = edits.display_name;
-      if (edits.bio !== undefined) profileUpdate.bio = edits.bio;
+      if (edits.display_name !== undefined) profileUpdate.display_name = edits.display_name?.trim() || null;
+      if (edits.bio !== undefined) profileUpdate.bio = edits.bio?.trim() || null;
       const currentThemePackageSelection = normalizeProfileThemePackageSelectionId(profile.profile_theme_package);
       let activeThemePackage: "maxi_theme" | null = currentThemePackageSelection === "maxi_theme" ? "maxi_theme" : null;
 
@@ -464,21 +322,10 @@ export async function saveVerifiedProfile(
           profileUpdate.profile_card_border = selectedBorder?.id ?? null;
         }
       }
-      if (!removeProfileImage && !uploadedAvatarUrl && edits.profile_image_url !== undefined) {
-        // Download external URL and store in Supabase bucket
-        if (edits.profile_image_url) {
-          const dl = await downloadAndStoreAvatar(supabase, profileId, edits.profile_image_url);
-          if (!dl.ok) {
-            return { ok: false, error: dl.error, data: { status: "error" } };
-          }
-          uploadedAvatarUrl = dl.publicUrl;
-          profileUpdate.profile_image_url = dl.publicUrl;
-        } else {
-          profileUpdate.profile_image_url = null;
-        }
-      }
+      // Checked above: only an empty value gets this far. An upload below replaces it.
+      if (edits.profile_image_url !== undefined) profileUpdate.profile_image_url = null;
       if (edits.nearest_city_name !== undefined) {
-        const nextCity = edits.nearest_city_name.trim();
+        const nextCity = (edits.nearest_city_name ?? "").trim();
         profileUpdate.nearest_city_name = nextCity || null;
       }
       if (edits.country !== undefined) {
@@ -489,6 +336,80 @@ export async function saveVerifiedProfile(
         const nextIso2 = (edits.iso2 ?? "").trim().toUpperCase();
         profileUpdate.iso2 = nextIso2 || null;
       }
+    }
+
+    // Pictures are stored last, once every other edit has been accepted.
+    if (removeProfileImage) {
+      await copyAvatarToHistory(supabase, profileId);
+      const removeExisting = await removeExistingAvatar(supabase, profileId);
+      if (!removeExisting.ok) {
+        return {
+          ok: false,
+          error: removeExisting.error || "Failed to delete profile image.",
+          data: { status: "error" },
+        };
+      }
+      profileUpdate.profile_image_url = null;
+    }
+
+    if (!removeProfileImage && edits?.avatar_upload) {
+      const { mimeType, extension, base64Data, sizeBytes, width, height } = edits.avatar_upload;
+      const normalizedMimeType = (mimeType || "").toLowerCase();
+      const normalizedExtension = (extension || "").toLowerCase();
+
+      if (!ALLOWED_AVATAR_MIME_TYPES.has(normalizedMimeType)) {
+        return { ok: false, error: "Unsupported avatar format.", data: { status: "invalid" } };
+      }
+      if (!ALLOWED_AVATAR_EXTENSIONS.has(normalizedExtension)) {
+        return { ok: false, error: "Unsupported avatar file extension.", data: { status: "invalid" } };
+      }
+      if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_AVATAR_SIZE_BYTES) {
+        return { ok: false, error: "Avatar file exceeds the 2 MB limit.", data: { status: "invalid" } };
+      }
+      if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+        return { ok: false, error: "Invalid avatar dimensions.", data: { status: "invalid" } };
+      }
+
+      const fileBytes = decodeBase64ToBytes(base64Data);
+      if (!fileBytes) {
+        return { ok: false, error: "Could not decode avatar image.", data: { status: "invalid" } };
+      }
+      if (fileBytes.byteLength > MAX_AVATAR_SIZE_BYTES) {
+        return { ok: false, error: "Avatar file exceeds the 2 MB limit.", data: { status: "invalid" } };
+      }
+
+      await copyAvatarToHistory(supabase, profileId);
+      const removeExisting = await removeExistingAvatar(supabase, profileId);
+      if (!removeExisting.ok) {
+        return { ok: false, error: removeExisting.error || "Failed to replace existing avatar.", data: { status: "error" } };
+      }
+
+      const path = avatarPath(profileId);
+      const { error: uploadError } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .upload(path, fileBytes, {
+          contentType: normalizedMimeType,
+          upsert: true,
+        });
+
+      if (uploadError) {
+        return {
+          ok: false,
+          error: uploadError.message || "Failed to upload avatar image.",
+          data: { status: "error" },
+        };
+      }
+
+      const { data: publicData } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
+      uploadedAvatarUrl = publicData?.publicUrl || null;
+      if (!uploadedAvatarUrl) {
+        return {
+          ok: false,
+          error: "Avatar uploaded, but public URL generation failed.",
+          data: { status: "error" },
+        };
+      }
+      profileUpdate.profile_image_url = uploadedAvatarUrl;
     }
 
     // DB constraints for style fields may not allow sentinel values like "none" or empty strings.
@@ -532,13 +453,8 @@ export async function saveVerifiedProfile(
     }
 
     // --- Insert verification snapshot ----------------------------------------
-    const { data: currentLinks } = await supabase
-      .from("zcasher_links")
-      .select("url, label, platform, is_verified")
-      .eq("zcasher_id", profileId);
-
-    const verifiedLinksCountAtVerification = (currentLinks ?? []).filter((link) => link.is_verified).length;
-    const linksSnapshot = (currentLinks ?? []).map((link) => ({
+    const verifiedLinksCountAtVerification = (storedLinks ?? []).filter((link) => link.is_verified).length;
+    const linksSnapshot = (storedLinks ?? []).map((link) => ({
       url: link.url,
       label: link.label,
       platform: link.platform,
@@ -566,59 +482,15 @@ export async function saveVerifiedProfile(
 
     // --- Apply link edits ---------------------------------------------------
     const linkErrors: string[] = [];
-    if (edits?.links && edits.links.length > 0) {
-      for (const link of edits.links) {
-        if (link._delete && link.id) {
-          const { error: delErr } = await supabase
-            .from("zcasher_links")
-            .delete()
-            .eq("id", link.id)
-            .eq("zcasher_id", profileId);
-          if (delErr) linkErrors.push(`delete link ${link.id}: ${delErr.message}`);
-        } else if (link.id) {
-          const resolvedPlatform = link.platform ?? derivePlatform(link.url);
-          const pgpzResult = resolvePgpzLinkInput(link);
-          const resolvedLabel = pgpzResult?.label ?? deriveLinkLabelForSave({
-            url: link.url,
-            label: link.label,
-            platform: resolvedPlatform,
-          });
-          const updatePayload: Record<string, unknown> = {
-            url: link.url,
-            label: resolvedLabel,
-            platform: resolvedPlatform,
-          };
-          if (pgpzResult) {
-            updatePayload.is_verified = pgpzResult.isVerified;
-            if (pgpzResult.isVerified) {
-              updatePayload.verified_at = new Date().toISOString();
-            }
-          }
-          const { error: updErr } = await supabase
-            .from("zcasher_links")
-            .update(updatePayload)
-            .eq("id", link.id)
-            .eq("zcasher_id", profileId);
-          if (updErr) linkErrors.push(`update link ${link.id}: ${updErr.message}`);
-        } else if (!link._delete) {
-          const resolvedPlatform = link.platform ?? derivePlatform(link.url);
-          const pgpzResult = resolvePgpzLinkInput(link);
-          const resolvedLabel = pgpzResult?.label ?? deriveLinkLabelForSave({
-            url: link.url,
-            label: link.label,
-            platform: resolvedPlatform,
-          });
-          const { error: insErr } = await supabase.from("zcasher_links").insert({
-            zcasher_id: profileId,
-            url: link.url,
-            label: resolvedLabel,
-            platform: resolvedPlatform,
-            is_verified: pgpzResult?.isVerified ?? false,
-            ...(pgpzResult?.isVerified ? { verified_at: new Date().toISOString() } : {}),
-          });
-          if (insErr) linkErrors.push(`insert link: ${insErr.message}`);
-        }
-      }
+    for (const change of linkPlan.changes) {
+      const table = supabase.from("zcasher_links");
+      const { error: linkError } =
+        change.kind === "insert"
+          ? await table.insert({ zcasher_id: profileId, ...change.values })
+          : change.kind === "update"
+            ? await table.update(change.values).eq("id", change.id).eq("zcasher_id", profileId)
+            : await table.delete().eq("id", change.id).eq("zcasher_id", profileId);
+      if (linkError) linkErrors.push(`${change.kind} link: ${linkError.message}`);
     }
 
     if (linkErrors.length > 0) {

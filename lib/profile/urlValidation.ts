@@ -26,6 +26,8 @@ const TRACKING_PARAMS = [
   /^si$/i,
 ];
 
+export const MAX_URL_LENGTH = 300;
+
 export function normalizeUrl(value: string): string {
   if (!/^https?:\/\//i.test(value)) return `https://${value}`;
   return value;
@@ -41,6 +43,14 @@ export function isValidUrl(raw: string): { valid: boolean; reason: string | null
   try {
     url = new URL(normalized);
   } catch {
+    return { valid: false, reason: 'URL is not correctly formatted.' };
+  }
+
+  if (normalized.length > MAX_URL_LENGTH) {
+    return { valid: false, reason: 'This URL is too long.' };
+  }
+
+  if (url.username || url.password) {
     return { valid: false, reason: 'URL is not correctly formatted.' };
   }
 

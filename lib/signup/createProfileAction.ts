@@ -1,14 +1,25 @@
 "use server";
 
 import { createProfile, insertProfileLinks } from "@/lib/signup/createProfile";
-import { getUsernameJoinAvailability } from "@/lib/zns/availability";
-import { PROTECTED_NAME_SIGNUP_ERROR } from "@/lib/zns/name";
+import { getUsernameError, getUsernameJoinAvailability } from "@/lib/zns/availability";
+import { checkProfileLink, getProfileTextError, MAX_PROFILE_LINKS } from "@/lib/profile/profileRules";
 import type {
   CreateProfileResponse,
   CheckUsernameAvailabilityResponse,
   CreateProfilePayload,
 } from "@/lib/api/types";
 import { isValidSignupAddress, SIGNUP_ADDRESS_ERROR } from "./addressValidation";
+
+function getLinksError(links: unknown): string | null {
+  if (links === undefined) return null;
+  if (!Array.isArray(links)) return "Invalid links.";
+  if (links.length > MAX_PROFILE_LINKS) return `A profile can have up to ${MAX_PROFILE_LINKS} links.`;
+  for (const link of links) {
+    const checked = checkProfileLink(link);
+    if (!checked.ok) return checked.error;
+  }
+  return null;
+}
 
 /**
  * Server Action for creating a new profile and its links.
@@ -20,25 +31,9 @@ export async function createProfileAction(profileData: CreateProfilePayload): Pr
     if (!isValidSignupAddress(profileData.address)) {
       return { ok: false, error: SIGNUP_ADDRESS_ERROR };
     }
-    const joinAvailability = await getUsernameJoinAvailability(profileData.name);
-    if (joinAvailability.protected) {
-      return {
-        ok: false,
-        error: PROTECTED_NAME_SIGNUP_ERROR,
-      };
-    }
-    if (joinAvailability.znsOwned) {
-      return {
-        ok: false,
-        error: "This Zcash Name has already been claimed. Choose another username.",
-      };
-    }
-    if (joinAvailability.takenByOtherVerified) {
-      return {
-        ok: false,
-        error: "That name is already used by a verified profile.",
-      };
-    }
+    const problem =
+      (await getUsernameError(profileData.name)) ?? getProfileTextError(profileData) ?? getLinksError(profileData.links);
+    if (problem) return { ok: false, error: problem };
 
     const { data, error } = await createProfile(profileData);
 

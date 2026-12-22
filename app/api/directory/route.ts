@@ -345,7 +345,7 @@ export async function GET(request: Request): Promise<Response> {
     exists = profiles.some(
       (profile) => normalizeUsernameForCompare(profile.name) === compareTarget
     );
-    const protectedInfo = await getProtectedNameInfo(q);
+    const protectedInfo = await getProtectedNameInfo(q).catch(() => ({ kind: "none" }));
     nameProtected = protectedInfo.kind !== "none";
     const znsName = normalizeZnsName(q);
     const hasZnsExact = profiles.some((profile) => {

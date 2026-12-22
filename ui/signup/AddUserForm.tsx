@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 
 import type { Profile } from "@/lib/profile/types";
 import type { City } from "@/lib/directory/searchCitiesAction";
+import { MAX_DISPLAY_NAME_LENGTH, MAX_PROFILE_LINKS } from "@/lib/profile/profileRules";
 import { isValidSignupAddress, SIGNUP_ADDRESS_ERROR } from "@/lib/signup/addressValidation";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -42,7 +43,6 @@ import {
 } from "@/ui/common/buttons/styles";
 import { withFieldBorderState, withFieldFocusWithinBorderState } from "@/ui/common/forms/styles";
 
-const MAX_DISPLAY_NAME_LENGTH = 32;
 
 function validateDisplayName(value: string): { valid: boolean; error?: string } {
   const trimmed = value.trim();
@@ -363,7 +363,6 @@ export default function AddUserForm({
           : undefined,
         country: nearestCity?.country || undefined,
         iso2: nearestCity?.iso2 || undefined,
-        created_at: new Date().toISOString(),
         links: finalLinkEntries,
       });
 
@@ -548,9 +547,11 @@ export default function AddUserForm({
           onRemove={() => removeLinkField(index)}
         />
       ))}
-      <button type="button" onClick={addLinkField} className="text-sm font-semibold text-green-700 hover:underline mt-1">
-        ＋ Add more links
-      </button>
+      {links.length < MAX_PROFILE_LINKS && (
+        <button type="button" onClick={addLinkField} className="text-sm font-semibold text-green-700 hover:underline mt-1">
+          ＋ Add more links
+        </button>
+      )}
       <p className="mt-2 text-xs text-gray-600">
         Tip: You can authenticate links from Edit Profile after verifying your Zcash address.
       </p>

@@ -141,7 +141,8 @@ export default function ProfileVerification({
         continue;
       }
       if (!formLink.id) {
-        // New link
+        // New link. Ignore a row that was added but never filled in.
+        if (!formLink.url.trim()) continue;
         linkEdits.push({ url: formLink.url, label: formLink.label, platform: formLink.platform });
       } else {
         // Check if updated
