@@ -1,7 +1,5 @@
-"use server";
+import "server-only";
 
-import { verifyOtp } from "@/lib/verification/otp";
-import { parseZvsMemo, parseZeroFeeZvsMemo } from "@/lib/verification/session";
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
 import type { ConfirmOtpResponse, ProfileEditsPayload } from "@/lib/api/types";
 import { getProtectedNameInfo } from "@/lib/zns/availability";
@@ -167,64 +165,17 @@ function deriveLinkLabelForSave(link: { url: string; label?: string; platform?: 
 }
 
 /**
- * Server Action for confirming OTP using HMAC-SHA256 verification.
+ * Mark a profile's address verified and apply its edits (or delete it).
  *
- * The memo must have been issued by generateMemoAction (exists in the
- * in-memory store). Each memo allows at most 5 OTP attempts — after
- * which the server invalidates it and returns a fresh memo + URI so
- * the client can restart without a page reload.
+ * Does NOT check the verification code. Only call this after the confirm route
+ * has proved the caller controls verifiedAddress.
  */
-export async function confirmOtpAction(
-  zcasherId: number | string,
-  otp: string,
-  memo: string,
+export async function saveVerifiedProfile(
+  profileId: number,
+  verifiedAddress: string,
   edits?: ProfileEditsPayload
 ): Promise<ConfirmOtpResponse> {
   try {
-    // --- Input validation ---------------------------------------------------
-    if (!zcasherId || !otp || typeof otp !== "string" || !otp.trim()) {
-      return { ok: false, error: "Invalid input", data: { status: "invalid" } };
-    }
-
-    if (!memo || typeof memo !== "string" || !memo.trim()) {
-      return {
-        ok: false,
-        error: "Invalid memo. Please generate a new QR code.",
-        data: { status: "invalid" },
-      };
-    }
-
-    const profileId =
-      typeof zcasherId === "string" ? parseInt(zcasherId, 10) : zcasherId;
-    if (isNaN(profileId)) {
-      return { ok: false, error: "Invalid profile ID", data: { status: "invalid" } };
-    }
-
-    const trimmedMemo = memo.trim();
-
-    // --- Verify OTP (stateless HMAC-SHA256 — no server-side memo store) -----
-    const isValid = await verifyOtp(trimmedMemo, otp.trim());
-
-    if (!isValid) {
-      return {
-        ok: false,
-        error: "Invalid verification code.",
-        data: { status: "invalid_code" },
-      };
-    }
-
-    // --- OTP valid — proceed with verification ------------------------------
-
-    // Parse memo to extract address (48-digit zero-fee OTP or 16-digit standard)
-    const parsed = parseZeroFeeZvsMemo(trimmedMemo) ?? parseZvsMemo(trimmedMemo);
-    if (!parsed) {
-      return {
-        ok: false,
-        error: "Invalid memo format.",
-        data: { status: "invalid" },
-      };
-    }
-
     const supabase = createSupabaseServerClient();
     if (!supabase) {
       return {
@@ -270,7 +221,7 @@ export async function confirmOtpAction(
       }
     }
 
-    if (parsed.userAddress !== expectedAddress) {
+    if (verifiedAddress !== expectedAddress) {
       return {
         ok: false,
         error: "Address mismatch. The verification memo does not match this profile.",

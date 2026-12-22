@@ -15,7 +15,7 @@ This document explains the API endpoints for wallet integrations with Zcash.me d
 
 ## Authentication
 
-`/api/lookup` and `/api/directory` are public. `/api/social` requires an API key:
+`/api/lookup`, `/api/directory` and `/api/profile/verification` are public. `/api/social` requires an API key:
 
 ```
 X-API-Key: YOUR_KEY
@@ -30,6 +30,7 @@ If the key is missing or invalid, the API returns `401 unauthorized`. To obtain 
 | `/api/lookup` | 300 seconds | Public |
 | `/api/directory` | 30 seconds | Public |
 | `/api/social` | 300 seconds | API key |
+| `/api/profile/verification` | Not cached | Public |
 
 ---
 
@@ -180,6 +181,7 @@ GET /api/directory?q=cobra&limit=25
 
 | Field | Type | Description |
 |-------|------|-------------|
+| `id` | integer | Profile ID, used by `/api/profile/verification` |
 | `username` | string | Username (URL slug) |
 | `display_name` | string \| null | Display name |
 | `profile_image_url` | string \| null | Avatar URL |
@@ -248,6 +250,73 @@ GET /api/social?platform=x&handle=thefrankbraun
 - Only returns results for **verified** social links
 - Handles messy input: `@handle`, `x.com/handle`, `https://twitter.com/handle` all work
 - Prioritizes profiles with verified addresses
+
+---
+
+### 4) Verify and Edit a Profile
+
+```
+POST /api/profile/verification
+```
+
+Proves that a user controls a profile's wallet, then saves their edits. Call it twice: once to start, and again with the code the user receives.
+
+#### Step 1: Start
+
+```bash
+curl -X POST https://zcash.me/api/profile/verification \
+  -H "Content-Type: application/json" \
+  -d '{ "profileId": 62 }'
+```
+
+`profileId` is the `id` returned by `/api/directory`.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "sessionId": "4821937560214873",
+    "memo": "DO NOT MODIFY:{zvs/4821937560214873,u1...}",
+    "uri": "zcash:u1...?amount=0.002&memo=..."
+  }
+}
+```
+
+Pay `uri` without changing the memo. A 6-digit code is then sent to the profile's own address.
+
+#### Step 2: Confirm
+
+```bash
+curl -X POST https://zcash.me/api/profile/verification \
+  -H "Content-Type: application/json" \
+  -d '{ "sessionId": "4821937560214873", "code": "123456", "edits": { "bio": "New bio" } }'
+```
+
+`edits` is optional. Without it, the profile's address is only marked as verified. Common fields are `display_name`, `bio` and `nearest_city_name`. **An empty `name` deletes the profile.**
+
+```json
+{ "ok": true, "data": { "status": "verified" } }
+```
+
+#### Errors
+
+Errors return `{ "ok": false, "error": "...", "data": { "status": "..." } }`.
+
+| HTTP | `status` | Meaning |
+|------|----------|---------|
+| 400 | `invalid_code` | Wrong code. `data.attemptsLeft` says how many tries remain. |
+| 400 | `expired` | Unknown, expired or used session. Start again. |
+| 400 | `invalid` | Bad input or a rejected edit. After a rejected edit, fix it and send the same code again. |
+| 409 | `expired` | The code was used by another request at the same time. |
+| 429 | `locked` | Too many attempts. Try again later. |
+| 500, 503 | `error` | Temporary problem. Try again. |
+
+A 200 with `"ok": false` and `"status": "verified"` means the profile was saved but some links were not.
+
+#### Notes
+
+- Sessions last 1 hour and work once.
+- Limits: 10 codes per hour per profile, 100 codes per day per IP address, and 30 new sessions per hour per IP address.
 
 ---
 
