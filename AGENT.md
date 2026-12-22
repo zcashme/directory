@@ -29,9 +29,6 @@ ZEC to a deposit address. Can be pre-filled via `?depositAddress=`.
 ### blog.zcash.me — Blog [live]
 Markdown-driven blog. Posts at blog.zcash.me/:slug.
 
-### thread.zcash.me — Discussion Board [WIP]
-Public message board. Page exists but is a stub (no data fetching yet).
-
 ### donate.zcash.me — Donate [stub, not built]
 Registered in `proxy.ts` but has no page yet.
 

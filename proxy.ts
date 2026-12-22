@@ -14,7 +14,6 @@ const corsHeaders = {
 const apps: Record<string, { path: string; aliases?: string[] }> = {
   swap:    { path: '/swap-app', aliases: ['swaps'] },
   donate:  { path: '/donate-app' },
-  thread:  { path: '/thread' },
   blog:    { path: '/blog-app' },
 };
 
