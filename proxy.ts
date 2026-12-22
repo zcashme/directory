@@ -37,18 +37,6 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const pathname = url.pathname;
 
-  // ── CORS for API routes ────────────────────────────────────────────────────
-  if (pathname.startsWith('/api/')) {
-    if (request.method === 'OPTIONS') {
-      return new NextResponse(null, { status: 204, headers: corsHeaders });
-    }
-    const response = NextResponse.next();
-    for (const [key, value] of Object.entries(corsHeaders)) {
-      response.headers.set(key, value);
-    }
-    return response;
-  }
-
   const forwardedHost = request.headers.get('x-forwarded-host');
   const directHost = request.headers.get('host');
   const hostname = (forwardedHost ?? directHost ?? '')
@@ -74,6 +62,18 @@ export function proxy(request: NextRequest) {
   // Retired leaderboard and status hosts no longer serve an application.
   if (subdomain === "leaders" || subdomain === "leader" || subdomain === "status") {
     return new NextResponse(null, { status: 404 });
+  }
+
+  // ── CORS for API routes ────────────────────────────────────────────────────
+  if (pathname.startsWith('/api/')) {
+    if (request.method === 'OPTIONS') {
+      return new NextResponse(null, { status: 204, headers: corsHeaders });
+    }
+    const response = NextResponse.next();
+    for (const [key, value] of Object.entries(corsHeaders)) {
+      response.headers.set(key, value);
+    }
+    return response;
   }
 
   // Redirect alias subdomains to their canonical subdomain.
