@@ -11,10 +11,3 @@ type ServerActionResult<T> =
  * Short alias for ServerActionResult
  */
 export type Result<T> = ServerActionResult<T>;
-
-/**
- * Action result that returns void on success
- */
-export type VoidActionResult =
-  | { ok: true }
-  | { ok: false; error: string; retryable?: boolean };
