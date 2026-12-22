@@ -55,7 +55,7 @@ export async function searchProfiles(query: string): Promise<ProfileMatch[]> {
   // These characters separate filters in the directory search; "_" matches any character.
   const q = query.trim().slice(0, 100).replace(/[,()"\\%]/g, "_");
   if (!q) return [];
-  const { status, json } = await call(`/api/directory?limit=6&q=${encodeURIComponent(q)}`);
+  const { status, json } = await call(`/api/directory?limit=10&q=${encodeURIComponent(q)}`);
   if (status !== 200) throw new Error(`Directory search failed: ${status}`);
 
   return json.results.map((row: any): ProfileMatch => ({
