@@ -29,11 +29,6 @@ ZEC to a deposit address. Can be pre-filled via `?depositAddress=`.
 ### blog.zcash.me — Blog [live]
 Markdown-driven blog. Posts at blog.zcash.me/:slug.
 
-### status.zcash.me — Status Page [live]
-Service health dashboard. Polls internal `/api/health`.
-Shows per-service latency and an overall status banner. Links out to external
-OpenStatus monitoring.
-
 ### thread.zcash.me — Discussion Board [WIP]
 Public message board. Page exists but is a stub (no data fetching yet).
 
@@ -42,8 +37,8 @@ Registered in `proxy.ts` but has no page yet.
 
 ## How Subdomain Routing Works
 `proxy.ts` rewrites subdomains to internal `/app` paths.
-Aliases redirect automatically (`swaps` → `swap`). The retired leaderboard hosts
-(`leader`, `leaders`) return 404.
+Aliases redirect automatically (`swaps` → `swap`). The retired leaderboard and
+status hosts (`leader`, `leaders`, `status`) return 404.
 Direct access to internal paths like `/swap-app` without the subdomain returns 404.
 
 ## Codebase Structure

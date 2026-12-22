@@ -16,7 +16,6 @@ const apps: Record<string, { path: string; aliases?: string[] }> = {
   donate:  { path: '/donate-app' },
   thread:  { path: '/thread' },
   blog:    { path: '/blog-app' },
-  status:  { path: '/status-app' },
 };
 
 // Subdomain (including aliases) → internal path
@@ -72,8 +71,8 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // Retired leaderboard hosts no longer serve an application.
-  if (subdomain === "leaders" || subdomain === "leader") {
+  // Retired leaderboard and status hosts no longer serve an application.
+  if (subdomain === "leaders" || subdomain === "leader" || subdomain === "status") {
     return new NextResponse(null, { status: 404 });
   }
 

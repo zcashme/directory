@@ -22,7 +22,6 @@ export default function ApiDocsPage() {
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Contents</h2>
           <ul className="space-y-2 text-sm">
             <li><a href="#directory-api" className="text-[var(--color-brand-blue)] hover:underline">Directory API</a></li>
-            <li><a href="#health" className="text-[var(--color-brand-blue)] hover:underline">Health & Status</a></li>
           </ul>
         </nav>
 
@@ -101,34 +100,6 @@ export default function ApiDocsPage() {
               </h3>
               <p className="text-sm text-gray-600 mb-3">Find a Zcash address by social media handle.</p>
               <p className="text-xs text-gray-500">Supported platforms: x, twitter, github, instagram, reddit, linkedin, discord, tiktok, bluesky, mastodon, snapchat, telegram</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Health Section */}
-        <section id="health" className="mb-12">
-          <h2 className="text-2xl font-semibold mb-4 text-gray-900">Health & Status</h2>
-
-          <div className="space-y-6">
-            <div className="p-4 bg-white rounded-lg border border-gray-200">
-              <h3 className="font-semibold text-gray-900 mb-2">
-                <span className="text-green-600 font-mono text-sm">GET</span>{" "}
-                <code className="text-sm bg-gray-100 px-2 py-1 rounded">/api/health</code>
-              </h3>
-              <p className="text-sm text-gray-600 mb-3">Service health check. Returns status of the Supabase directory and the Zcash Names resolver.</p>
-              <details className="text-sm">
-                <summary className="cursor-pointer text-[var(--color-brand-blue)] hover:underline">Response</summary>
-                <pre className="mt-2 p-3 bg-gray-900 text-gray-100 rounded overflow-x-auto">
-{`{
-  "status": "ok",
-  "services": {
-    "zcashme": { "status": "ok", "latency_ms": 0 },
-    "directory": { "status": "ok", "latency_ms": 45 },
-    "zns": { "status": "ok", "latency_ms": 80 }
-  }
-}`}
-                </pre>
-              </details>
             </div>
           </div>
         </section>
