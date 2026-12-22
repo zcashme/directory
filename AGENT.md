@@ -64,6 +64,9 @@ Constraints that are not obvious from reading one file. Do not break them.
   fails, verification is refused. Never take the profile or address from the caller when
   confirming, never call `saveVerifiedProfile` without these checks, and never export it from a
   `"use server"` file.
+- **`auth-service` uses the public APIs.** It finds profiles with `/api/directory` and checks codes
+  and saves edits with `/api/profile/verification` (`auth-service/src/zcashme-api.ts`). It keeps the
+  session ID on its server. Do not give it its own code check or profile writes.
 - **Social link verification only flips `is_verified`.** OAuth proves control of one social
   account; it does not authorize profile edits. `ui/links/verifyLink.ts` must bind the proof to
   the exact existing `zcasher_links` row chosen before the redirect, and may only change

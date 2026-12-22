@@ -140,6 +140,7 @@ export default function ApiDocsPage() {
   "ok": true,
   "data": {
     "sessionId": "4821937560214873",
+    "profileId": 621,
     "memo": "DO NOT MODIFY:{zvs/4821937560214873,u1...}",
     "uri": "zcash:u1...?amount=0.002&memo=..."
   }

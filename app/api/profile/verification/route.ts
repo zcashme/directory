@@ -26,7 +26,7 @@ const fail = (httpStatus: number, status: string, error: string, extra: object =
 /**
  * Prove control of a profile's wallet, then save edits to it.
  *
- *   Start:   { username }               -> { sessionId, memo, uri }
+ *   Start:   { username }               -> { sessionId, profileId, memo, uri }
  *   Confirm: { sessionId, code, edits } -> saved, or why not
  *
  * Public: the site and wallets both call it. Safety comes from the code sent to
@@ -65,7 +65,7 @@ async function start(request: Request, body: VerificationBody | null): Promise<R
 
   const { sessionId, address, memo, uri } = payment;
   await createSession(sessionId, { profileId, address });
-  return reply(200, { ok: true, data: { sessionId, memo, uri } });
+  return reply(200, { ok: true, data: { sessionId, profileId, memo, uri } });
 }
 
 async function confirm(request: Request, { sessionId, code, edits }: VerificationBody): Promise<Response> {

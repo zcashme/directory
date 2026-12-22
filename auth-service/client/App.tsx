@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 
 // ── Constants (matching directory ProfileCard.tsx) ──────────────────────────
 
@@ -84,19 +84,25 @@ interface EditableLink extends ProfileLink {
   _delete?: boolean;
 }
 
-interface ProfileData {
-  address: string;
-  name: string;
-  display_name: string;
-  bio: string;
-  profile_image_url: string;
-  nearest_city_name: string;
-  address_verified: boolean;
+/** A profile found by the search */
+interface ProfileMatch {
   id: number;
+  /** The unique name in the profile's zcash.me link */
+  username: string;
+  name: string;
+  display_name: string | null;
+  bio: string | null;
+  profile_image_url: string | null;
+  address: string | null;
+  address_verified: boolean;
   links: ProfileLink[];
+}
+
+/** The chosen profile, plus the payment that proves control of it */
+interface ProfileData extends ProfileMatch {
   memo: string;
+  uri: string;
   qr: string;
-  payment_address: string;
   pendingProof?: PendingProof;
 }
 
@@ -159,11 +165,40 @@ function resolveEditableLinkUrl(link: EditableLink): { url: string; label: strin
   return { url, label };
 }
 
+/** Send only what changed, so signing in never rewrites the rest of the profile */
+function changedFields(original: Edits, edits: Edits) {
+  const links = edits.links.flatMap((l): object[] => {
+    if (l._delete) return l.id ? [{ id: l.id, url: l.url, _delete: true }] : [];
+    const before = l.id ? original.links.find(o => o.id === l.id) : undefined;
+    if (before && before.platform === l.platform && before.username === l.username && before.otherUrl === l.otherUrl) return [];
+    const { url, label } = resolveEditableLinkUrl(l);
+    return url.trim() ? [{ id: l.id || undefined, url, label, platform: l.platform }] : [];
+  });
+  return {
+    ...(edits.display_name !== original.display_name && { display_name: edits.display_name.trim() }),
+    ...(edits.bio !== original.bio && { bio: edits.bio.trim() }),
+    links,
+  };
+}
+
+/** Call this sign-in's endpoint. Failures become an error message to show. */
+async function post(body: object): Promise<any> {
+  try {
+    const res = await fetch(window.location.pathname, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(body),
+    });
+    return await res.json();
+  } catch {
+    return { error: "Could not reach ZcashMe. Please try again." };
+  }
+}
+
 // ── App ────────────────────────────────────────────────────────────────────
 
 export default function App() {
-  const uid = window.location.pathname.split("/").pop() || "";
-
   // INFERRED STATE
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [original, setOriginal] = useState<Edits | null>(null);
@@ -177,103 +212,44 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const resolveUsername = useCallback(async (username: string) => {
+  const chooseProfile = useCallback(async (match: ProfileMatch) => {
     setLoading(true);
     setError("");
-    const endpoint = uid === "demo" ? "/demo" : `/interaction/${uid}`;
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ action: "resolve", username }),
-      });
-      const data = await res.json();
-      if (data.error) {
-        setError(data.error);
-        setLoading(false);
-        return;
-      }
-      setProfile(data);
-      const editableLinks = (data.links || []).map((l: ProfileLink) => toEditableLink(l));
-      const snapshot: Edits = {
-        display_name: data.display_name || "",
-        bio: data.bio || "",
-        links: editableLinks.map((l: EditableLink) => ({ ...l })),
-      };
-      setOriginal(snapshot);
-      setEdits({
-        display_name: snapshot.display_name,
-        bio: snapshot.bio,
-        links: editableLinks,
-      });
-    } catch (err: any) {
-      setError(`Error: ${err.message || err.toString()}`);
-    }
+    const data = await post({ action: "start", username: match.username, profileId: match.id });
     setLoading(false);
-  }, [uid]);
+    if (data.error) {
+      setError(data.error);
+      return;
+    }
+    const snapshot: Edits = {
+      display_name: match.display_name || "",
+      bio: match.bio || "",
+      links: match.links.map(toEditableLink),
+    };
+    setProfile({ ...match, ...data });
+    setOriginal(snapshot);
+    setEdits({ ...snapshot, links: snapshot.links.map(l => ({ ...l })) });
+  }, []);
 
-  const verifyOTP = useCallback(async (otp: string) => {
+  const verifyCode = useCallback(async (code: string) => {
+    if (!original) return;
     setLoading(true);
     setError("");
-    const endpoint = uid === "demo" ? "/demo" : `/interaction/${uid}`;
-    try {
-      // Resolve final URLs from editable links
-      const resolvedLinks = edits.links
-        .map(l => {
-          if (l._delete && l.id) {
-            return { id: l.id, url: l.url, label: l.label, platform: l.platform, _delete: true };
-          }
-          if (l.is_verified) return { id: l.id, url: l.url, label: l.label, platform: l.platform, _delete: false };
-          const { url, label } = resolveEditableLinkUrl(l);
-          return { id: l.id || undefined, url, label, platform: l.platform, _delete: false };
-        })
-        // Keep deletion records even though they do not need a URL. Empty new
-        // rows are simply ignored.
-        .filter(l => l._delete || l.url.trim());
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        credentials: "include",
-        body: new URLSearchParams({
-          action: "verify",
-          otp,
-          memo: profile?.memo || "",
-          profile_edits: JSON.stringify({
-            display_name: edits.display_name.trim() || null,
-            bio: edits.bio.trim() || null,
-            links: resolvedLinks,
-          }),
-        }),
-      });
-      if (!res.ok) {
-        setError(await res.text());
-        setLoading(false);
-        return;
-      }
-
-      const data = await res.json().catch(() => ({}));
-      if (data.redirectTo) {
-        window.location.assign(data.redirectTo);
-        return;
-      }
-      setIsVerified(true);
-
-      if (data.isDemo) {
-        setTimeout(() => { window.location.href = "/demo"; }, 2500);
-      }
-    } catch {
-      setError("Verification failed.");
+    const data = await post({ action: "verify", code, edits: changedFields(original, edits) });
+    if (data.error) {
+      setError(data.error);
       setLoading(false);
+      return;
     }
-  }, [uid, profile, edits]);
+    setIsVerified(true);
+    window.location.assign(data.redirectTo);
+  }, [original, edits]);
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden font-sans transition-colors duration-500 bg-[#faf6ed] flex flex-col pt-10">
       <div className="relative w-full max-w-[460px] mx-auto p-4 pb-24 flex flex-col">
         {!profile && !isVerified && (
-          <IdentifyStep onResolve={resolveUsername} loading={loading} error={error} isDemo={uid === "demo"} />
+          <IdentifyStep onChoose={chooseProfile} loading={loading} error={error} />
         )}
         {profile && !isVerified && original && (
           <ChallengeForm
@@ -281,8 +257,8 @@ export default function App() {
             original={original}
             edits={edits}
             setEdits={setEdits}
-            onVerify={verifyOTP}
-            onReset={() => setProfile(null)}
+            onVerify={verifyCode}
+            onReset={() => { setProfile(null); setError(""); }}
             loading={loading}
             error={error}
           />
@@ -295,45 +271,73 @@ export default function App() {
 
 // ── Identify Step ──────────────────────────────────────────────────────────
 
-function IdentifyStep({ onResolve, loading, error, isDemo }: {
-  onResolve: (username: string) => void;
+function IdentifyStep({ onChoose, loading, error }: {
+  onChoose: (match: ProfileMatch) => void;
   loading: boolean;
   error: string;
-  isDemo?: boolean;
 }) {
-  const [username, setUsername] = useState("");
-  const title = isDemo ? "Try ZcashMe — Live Demo" : "Sign in";
+  const [query, setQuery] = useState("");
+  /** The latest finished search. Ignored once the query changes. */
+  const [found, setFound] = useState<{ query: string; matches: ProfileMatch[]; error?: string } | null>(null);
+
+  const trimmed = query.trim();
+  useEffect(() => {
+    if (!trimmed) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const data = await post({ action: "search", query: trimmed });
+      if (!stale) setFound({ query: trimmed, matches: data.results || [], error: data.error });
+    }, 300);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [trimmed]);
+
+  const current = trimmed && found?.query === trimmed ? found : null;
 
   return (
     <div className="w-full relative overflow-visible mx-auto mb-8 p-8 animate-fadeIn text-center rounded-[26px] border border-gray-300 bg-white shadow-inner flex flex-col items-center justify-start">
-      {isDemo && (
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-red-50 border border-red-300 text-red-600 text-[11px] font-semibold tracking-wide whitespace-nowrap shadow-sm z-10">
-          ⚠ Warning: this is a demo
-        </div>
-      )}
       <div className="mb-8 flex flex-col items-center mt-2">
         <img src="https://zcash.me/assets/icons/zcashme-logo.svg" alt="Zcash.me" className="w-12 h-12 mb-4" />
-        <h2 className="text-2xl font-black text-gray-900 tracking-tight">{title}</h2>
-        <p className="text-sm text-gray-500 mt-2">Authenticate with your profile</p>
+        <h2 className="text-2xl font-black text-gray-900 tracking-tight">Sign in</h2>
+        <p className="text-sm text-gray-500 mt-2">Find your profile, then choose it</p>
       </div>
       <input
         type="text"
-        placeholder="Profile name or username"
-        value={username}
-        onChange={e => setUsername(e.target.value)}
+        placeholder="Username or display name"
+        aria-label="Username or display name"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
         className="w-full px-4 py-3.5 text-sm text-center font-medium border border-gray-300 rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none transition-all shadow-inner"
         autoComplete="off"
         autoFocus
-        onKeyDown={e => e.key === "Enter" && onResolve(username)}
       />
-      <div className="text-red-500 text-xs mt-2 h-4 font-medium">{error}</div>
-      <button
-        className="w-full bg-blue-700 text-white rounded-xl py-3.5 text-sm font-semibold mt-2 hover:bg-blue-800 transition-all disabled:opacity-50 shadow-md flex justify-center items-center h-12"
-        disabled={loading || !username.trim()}
-        onClick={() => onResolve(username)}
-      >
-        {loading ? <Spinner /> : "Continue"}
-      </button>
+      <div role="alert" className="text-red-500 text-xs mt-2 min-h-4 font-medium">{error || current?.error}</div>
+
+      {trimmed && !current && <p className="text-sm text-gray-400 mt-2">Searching...</p>}
+      {current && !current.error && current.matches.length === 0 && (
+        <p className="text-sm text-gray-500 mt-2">No profiles found</p>
+      )}
+      {current && current.matches.length > 0 && (
+        <ul className="w-full mt-2 rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden text-left">
+          {current.matches.map(match => (
+            <li key={match.id}>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => onChoose(match)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-blue-50 focus-visible:bg-blue-50 outline-none transition-colors disabled:opacity-50"
+              >
+                <ProfileAvatar profile={match} size={36} borderColor="var(--color-maxi-border)" />
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="block truncate text-sm font-semibold text-gray-900">{match.display_name || match.name}</span>
+                  <span className="block truncate text-xs text-gray-500">zcash.me/{match.username}</span>
+                </span>
+                <VerifiedBadge verified={match.address_verified} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="mt-8 pt-5 border-t border-gray-100 w-full">
         <p className="text-sm text-gray-500">
           Don't have a Zcash.me account? <br />
@@ -372,6 +376,9 @@ function ChallengeForm({ profile, original, edits, setEdits, onVerify, onReset, 
   error: string;
 }) {
   const [otp, setOtp] = useState("");
+  // Zcash Names cost less to verify, so the amount comes from the payment link.
+  const paymentAddress = profile.uri.slice("zcash:".length).split("?")[0];
+  const amount = new URLSearchParams(profile.uri.split("?")[1]).get("amount") || "";
   const [qrEnlarged, setQrEnlarged] = useState(false);
   const [showVerification, setShowVerification] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -460,9 +467,9 @@ function ChallengeForm({ profile, original, edits, setEdits, onVerify, onReset, 
             <button
               onClick={onReset}
               className="text-[10px] font-bold uppercase tracking-wider text-gray-500 hover:text-gray-900 transition-colors flex items-center gap-1"
-              title="Change Account"
+              title="Choose another profile"
             >
-              ← Change
+              ← Not you?
             </button>
           </div>
 
@@ -475,8 +482,8 @@ function ChallengeForm({ profile, original, edits, setEdits, onVerify, onReset, 
 
           <div style={{ paddingTop: `${AVATAR_SPACER}px` }} aria-hidden />
 
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mt-3 mb-1">
-            Logging in as @{profile.name}
+          <div className="text-xs font-semibold text-gray-500 mt-3 mb-1 break-all">
+            Signing in as zcash.me/{profile.username}
           </div>
 
           {/* Profile Form */}
@@ -603,16 +610,16 @@ function ChallengeForm({ profile, original, edits, setEdits, onVerify, onReset, 
                   <div className="w-full space-y-2 mt-4">
                     <PaymentDetailRow
                       label="Send to"
-                      value={profile.payment_address}
+                      value={paymentAddress}
                       title="No payment address"
-                      onCopy={() => handleCopyValue("payment_address", profile.payment_address)}
+                      onCopy={() => handleCopyValue("payment_address", paymentAddress)}
                       copied={copiedField === "payment_address"}
                     />
                     <PaymentDetailRow
                       label="Amount"
-                      value="0.002 ZEC"
+                      value={`${amount} ZEC`}
                       title="No amount"
-                      onCopy={() => handleCopyValue("amount", "0.002")}
+                      onCopy={() => handleCopyValue("amount", amount)}
                       copied={copiedField === "amount"}
                     />
                     <PaymentDetailRow
@@ -638,7 +645,7 @@ function ChallengeForm({ profile, original, edits, setEdits, onVerify, onReset, 
                         placeholder="• • • • • •"
                         className="w-full px-4 py-3 text-center text-2xl tracking-[0.4em] font-mono border border-[rgba(34,36,38,0.15)] rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none shadow-inner bg-white"
                       />
-                      <div className="text-red-500 text-[11px] h-4 font-medium text-center">{error}</div>
+                      <div role="alert" className="text-red-500 text-[11px] min-h-4 font-medium text-center">{error}</div>
                       <button
                         disabled={otp.length !== 6 || loading}
                         onClick={() => onVerify(otp)}
@@ -802,7 +809,7 @@ function getFavicon(platform: string, url: string): string {
 // ── Profile Avatar ─────────────────────────────────────────────────────────
 
 function ProfileAvatar({ profile, size, borderColor }: {
-  profile: { profile_image_url?: string; name?: string };
+  profile: { profile_image_url: string | null; name: string };
   size: number;
   borderColor: string;
 }) {
@@ -811,7 +818,7 @@ function ProfileAvatar({ profile, size, borderColor }: {
 
   return (
     <div
-      className="relative rounded-full overflow-hidden shrink-0 border border-black bg-[var(--color-background)] mx-auto shadow-xs flex items-center justify-center"
+      className="relative rounded-full overflow-hidden shrink-0 border border-black bg-[var(--color-background)] shadow-xs flex items-center justify-center"
       style={{ width: outerSize, height: outerSize, borderColor }}
     >
       <div className="absolute inset-[2px] rounded-full overflow-hidden flex items-center justify-center bg-[var(--color-background)]">
