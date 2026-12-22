@@ -199,7 +199,7 @@ export async function saveVerifiedProfile(
 
     const znsActive = isTruthyLikeAddressVerified(profile.zns_active);
     let expectedAddress = profile.address as string;
-    if (znsActive || profile.zns_name) {
+    if (znsActive) {
       try {
         const live = await resolveZnsName(String(profile.zns_name || profile.name || ""));
         if (!live?.address) {

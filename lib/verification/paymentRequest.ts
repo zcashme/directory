@@ -36,7 +36,8 @@ export async function buildPaymentRequest(profileId: number): Promise<PaymentReq
 
   let address = profile?.address as string | null | undefined;
   const isZnsActive = isTruthyLike(profile?.zns_active);
-  if (isZnsActive || profile?.zns_name) {
+  // An inactive name may belong to someone else now, so only an active one sets the address.
+  if (isZnsActive) {
     try {
       address = (await resolveZnsName(String(profile?.zns_name || "")))?.address;
     } catch (error) {

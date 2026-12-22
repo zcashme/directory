@@ -19,9 +19,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.enable("trust proxy");
 
-// Redirect root to demo
 app.get("/", (_req, res) => {
-  res.redirect("/demo");
+  res.redirect("https://zcash.me");
 });
 
 // Serve built React app (Vite outputs to public/)

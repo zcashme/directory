@@ -1,31 +1,26 @@
 import SupabaseAdapter from "../adapter.js";
-import type { PgpzProofLink } from "./pgpz.js";
 
 const paymentSessions = new SupabaseAdapter("PaymentSession");
 const PAYMENT_SESSION_TTL_SECONDS = 10 * 60;
 
+/** The verification a sign-in is waiting for. Never sent back by the browser. */
 export interface PaymentSession {
+  sessionId: string;
   profileId: number;
-  interactionUid?: string;
-  demo: boolean;
-  pgpzProof?: PgpzProofLink;
 }
 
-export async function createPaymentSession(
-  sessionId: string,
+/** Each sign-in has one payment session. Choosing another profile replaces it. */
+export async function savePaymentSession(
+  interactionUid: string,
   session: PaymentSession,
 ): Promise<void> {
-  await paymentSessions.upsert(sessionId, session, PAYMENT_SESSION_TTL_SECONDS);
+  await paymentSessions.upsert(interactionUid, session, PAYMENT_SESSION_TTL_SECONDS);
 }
 
-export async function getPaymentSession(
-  sessionId: string,
-): Promise<(PaymentSession & { consumed?: true }) | undefined> {
-  return paymentSessions.find(sessionId) as Promise<
-    (PaymentSession & { consumed?: true }) | undefined
-  >;
+export async function getPaymentSession(interactionUid: string): Promise<PaymentSession | undefined> {
+  return paymentSessions.find(interactionUid) as Promise<PaymentSession | undefined>;
 }
 
-export async function consumePaymentSession(sessionId: string): Promise<void> {
-  await paymentSessions.consume(sessionId);
+export async function deletePaymentSession(interactionUid: string): Promise<void> {
+  await paymentSessions.destroy(interactionUid);
 }
