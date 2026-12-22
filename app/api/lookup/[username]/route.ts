@@ -46,11 +46,15 @@ export async function GET(
   const verified = !!profile.address_verified;
   const displayUsername = buildCanonicalSlug(profile, resolved.znsBound);
 
-  const { data: links } = await supabase
+  const { data: links, error: linksError } = await supabase
     .from("zcasher_links")
     .select("platform,label,url")
     .eq("zcasher_id", profile.id)
     .eq("is_verified", true);
+
+  if (linksError) {
+    return jsonResponse({ error: "links_lookup_failed" }, 500);
+  }
 
   return jsonResponse(
     {
