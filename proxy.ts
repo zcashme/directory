@@ -16,7 +16,6 @@ const apps: Record<string, { path: string; aliases?: string[] }> = {
   donate:  { path: '/donate-app' },
   thread:  { path: '/thread' },
   blog:    { path: '/blog-app' },
-  status:  { path: '/status-app' },
 };
 
 // Subdomain (including aliases) → internal path
@@ -37,18 +36,6 @@ const blockedPaths = Object.values(apps).map(a => a.path);
 export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const pathname = url.pathname;
-
-  // ── CORS for API routes ────────────────────────────────────────────────────
-  if (pathname.startsWith('/api/')) {
-    if (request.method === 'OPTIONS') {
-      return new NextResponse(null, { status: 204, headers: corsHeaders });
-    }
-    const response = NextResponse.next();
-    for (const [key, value] of Object.entries(corsHeaders)) {
-      response.headers.set(key, value);
-    }
-    return response;
-  }
 
   const forwardedHost = request.headers.get('x-forwarded-host');
   const directHost = request.headers.get('host');
@@ -72,9 +59,21 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // Retired leaderboard hosts no longer serve an application.
-  if (subdomain === "leaders" || subdomain === "leader") {
+  // Retired leaderboard and status hosts no longer serve an application.
+  if (subdomain === "leaders" || subdomain === "leader" || subdomain === "status") {
     return new NextResponse(null, { status: 404 });
+  }
+
+  // ── CORS for API routes ────────────────────────────────────────────────────
+  if (pathname.startsWith('/api/')) {
+    if (request.method === 'OPTIONS') {
+      return new NextResponse(null, { status: 204, headers: corsHeaders });
+    }
+    const response = NextResponse.next();
+    for (const [key, value] of Object.entries(corsHeaders)) {
+      response.headers.set(key, value);
+    }
+    return response;
   }
 
   // Redirect alias subdomains to their canonical subdomain.
