@@ -9,7 +9,7 @@ import {
   OUTLINE_ACTION_BUTTON_CLASSES,
 } from "@/ui/common/buttons/styles";
 import { useEditsStore } from "@/ui/profile/store";
-import { isZnsActiveProfile } from "@/lib/profile/profileUtils";
+import { buildSlug, isZnsActiveProfile } from "@/lib/profile/profileUtils";
 
 interface ProfileVerificationProps {
   profile: Profile;
@@ -20,7 +20,7 @@ interface ProfileVerificationProps {
 }
 
 type VerificationRequest =
-  | { profileId: number }
+  | { username: string }
   | { sessionId: string; code: string; edits?: ProfileEditsPayload };
 
 interface VerificationResult {
@@ -271,7 +271,7 @@ export default function ProfileVerification({
     setHasSentPayment(false);
 
     try {
-      const result = await requestVerification({ profileId: profile.id });
+      const result = await requestVerification({ username: buildSlug(profile) });
 
       if (result.ok && result.data.sessionId && result.data.memo && result.data.uri) {
         setSessionId(result.data.sessionId);
@@ -286,7 +286,7 @@ export default function ProfileVerification({
     } finally {
       setIsGeneratingQr(false);
     }
-  }, [profile?.id]);
+  }, [profile]);
 
   useEffect(() => {
     if (!generateQrTrigger) return;

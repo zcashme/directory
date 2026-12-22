@@ -1,4 +1,4 @@
-// Zcash address validation and hints for the signup flow.
+// Zcash address validation and hints, shared by the site and the server.
 
 import { bech32, bech32m } from "bech32";
 import bs58check from "bs58check";
@@ -77,6 +77,19 @@ export function validateZcashAddress(address: string = ""): ZcashValidationResul
   if (isSapling(a)) return { valid: true, type: "sapling" };
   if (isUnified(a)) return { valid: true, type: "unified" };
   return { valid: false, type: "unknown", reason: "format_mismatch" };
+}
+
+/**
+ * Why an address cannot be used to verify a profile, or null if it can.
+ * Codes arrive as a memo, which only shielded addresses can receive.
+ */
+export function getVerificationAddressError(address: string): string | null {
+  const { valid, type } = validateZcashAddress(address);
+  if (type === "none") return "Zcash Address is required to start verification.";
+  if (!valid) return "Enter a valid Zcash address.";
+  if (type === "tex") return "TEX addresses are not supported for verification. Use a z- or u-address.";
+  if (type === "transparent") return "Transparent addresses are not supported for verification. Use a z- or u-address.";
+  return null;
 }
 
 export function getZcashAddressHint(address: string = ""): string {

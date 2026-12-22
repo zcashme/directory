@@ -1,4 +1,5 @@
 import type { ProfileEditsPayload } from "@/lib/api/types";
+import { resolveProfileSlug } from "@/lib/profile/usernameResolution";
 import { verifyOtp } from "@/lib/verification/otp";
 import { buildPaymentRequest } from "@/lib/verification/paymentRequest";
 import { DAY_MS, getClientKey, HOUR_MS, takeAttempt } from "@/lib/verification/rateLimit";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 interface VerificationBody {
-  profileId?: unknown;
+  username?: unknown;
   sessionId?: unknown;
   code?: unknown;
   edits?: ProfileEditsPayload;
@@ -25,7 +26,7 @@ const fail = (httpStatus: number, status: string, error: string, extra: object =
 /**
  * Prove control of a profile's wallet, then save edits to it.
  *
- *   Start:   { profileId }              -> { sessionId, memo, uri }
+ *   Start:   { username }               -> { sessionId, memo, uri }
  *   Confirm: { sessionId, code, edits } -> saved, or why not
  *
  * Public: the site and wallets both call it. Safety comes from the code sent to
@@ -44,8 +45,8 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function start(request: Request, body: VerificationBody | null): Promise<Response> {
-  const profileId = body?.profileId;
-  if (typeof profileId !== "number" || !Number.isSafeInteger(profileId) || profileId <= 0) {
+  const username = body?.username;
+  if (typeof username !== "string" || !/^[^%]{1,100}$/.test(username.trim())) {
     return fail(400, "invalid", "Invalid input.");
   }
 
@@ -53,6 +54,12 @@ async function start(request: Request, body: VerificationBody | null): Promise<R
     return fail(429, "locked", "Too many QR codes requested. Please try again later.");
   }
 
+  // The same lookup as the profile page and /api/lookup. Names can be shared,
+  // but the username in a profile's URL belongs to one profile.
+  const resolved = await resolveProfileSlug(username);
+  if (resolved.kind !== "profile") return fail(404, "not_found", "Profile not found.");
+
+  const profileId = resolved.profile.id;
   const payment = await buildPaymentRequest(profileId);
   if (!payment.ok) return fail(400, "invalid", payment.error);
 

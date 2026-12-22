@@ -60,7 +60,7 @@ Constraints that are not obvious from reading one file. Do not break them.
   to 6 digits (`lib/verification/otp.ts`). The code itself is never stored; the server
   re-derives it on every call.
 - **OTP limits are enforced on the server.** `POST /api/profile/verification` is public and does
-  both steps: it issues a session ID for a profile, then accepts that ID with the code and edits.
+  both steps: it issues a session ID for a username, then accepts that ID with the code and edits.
   Sessions last 1 hour and work once (`lib/verification/sessionStore.ts`). Every attempt is counted
   before the code is checked: 10 per hour per profile, 100 per day per IP
   (`lib/verification/rateLimit.ts`). Both keep their rows in `zm_auth_state`; if the database

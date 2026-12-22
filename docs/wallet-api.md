@@ -181,7 +181,6 @@ GET /api/directory?q=cobra&limit=25
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `id` | integer | Profile ID, used by `/api/profile/verification` |
 | `username` | string | Username (URL slug) |
 | `display_name` | string \| null | Display name |
 | `profile_image_url` | string \| null | Avatar URL |
@@ -266,10 +265,10 @@ Proves that a user controls a profile's wallet, then saves their edits. Call it 
 ```bash
 curl -X POST https://zcash.me/api/profile/verification \
   -H "Content-Type: application/json" \
-  -d '{ "profileId": 62 }'
+  -d '{ "username": "yoshi" }'
 ```
 
-`profileId` is the `id` returned by `/api/directory`.
+`username` is the part after `zcash.me/`, and the `username` returned by `/api/lookup` and `/api/directory`. Names can be shared, so send it exactly as returned, for example `john-621`.
 
 ```json
 {
@@ -292,7 +291,7 @@ curl -X POST https://zcash.me/api/profile/verification \
   -d '{ "sessionId": "4821937560214873", "code": "123456", "edits": { "bio": "New bio" } }'
 ```
 
-`edits` is optional. Without it, the profile's address is only marked as verified. Common fields are `display_name`, `bio` and `nearest_city_name`. **An empty `name` deletes the profile.**
+`edits` is optional. Without it, the profile's address is only marked as verified. Common fields are `display_name`, `bio`, `nearest_city_name` and `address`. A new `address` must be a valid shielded or unified address. **An empty `name` deletes the profile.**
 
 ```json
 { "ok": true, "data": { "status": "verified" } }
@@ -304,6 +303,7 @@ Errors return `{ "ok": false, "error": "...", "data": { "status": "..." } }`.
 
 | HTTP | `status` | Meaning |
 |------|----------|---------|
+| 404 | `not_found` | No profile has that username. |
 | 400 | `invalid_code` | Wrong code. `data.attemptsLeft` says how many tries remain. |
 | 400 | `expired` | Unknown, expired or used session. Start again. |
 | 400 | `invalid` | Bad input or a rejected edit. After a rejected edit, fix it and send the same code again. |

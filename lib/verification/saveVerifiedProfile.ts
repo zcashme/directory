@@ -9,6 +9,7 @@ import { derivePlatform } from "@/lib/profile/profileLinks";
 import { normalizeSocialUsername } from "@/lib/profile/usernameNormalizer";
 import type { SocialPlatform } from "@/lib/profile/usernameNormalizer";
 import { normalizeUrl } from "@/lib/profile/urlValidation";
+import { getVerificationAddressError } from "@/lib/profile/zcashAddress";
 import {
   getProfileCardTheme,
   getProfileCardBorder,
@@ -268,6 +269,17 @@ export async function saveVerifiedProfile(
       last_verified_at: now,
       ...(profile.first_verified_at ? {} : { first_verified_at: now }),
     };
+
+    // Check the new address before anything is changed.
+    if (edits?.address !== undefined) {
+      const nextAddress = String(edits.address ?? "").trim();
+      const addressError = znsActive
+        ? `This payment address is controlled by Zcash Names. Update it at ${znsUpdateHref(String(profile.zns_name || profile.name || ""))}.`
+        : getVerificationAddressError(nextAddress);
+      if (addressError) return { ok: false, error: addressError, data: { status: "invalid" } };
+      profileUpdate.address = nextAddress;
+    }
+
     let uploadedAvatarUrl: string | null = null;
     const removeProfileImage = edits?.remove_profile_image === true;
 
@@ -353,24 +365,6 @@ export async function saveVerifiedProfile(
     }
 
     if (edits) {
-      if (edits.address !== undefined) {
-        if (znsActive) {
-          return {
-            ok: false,
-            error: `This payment address is controlled by Zcash Names. Update it at ${znsUpdateHref(String(profile.zns_name || profile.name || ""))}.`,
-            data: { status: "invalid" },
-          };
-        }
-        const normalizedAddress = edits.address.trim();
-        if (!normalizedAddress) {
-          return {
-            ok: false,
-            error: "Address cannot be empty.",
-            data: { status: "invalid" },
-          };
-        }
-        profileUpdate.address = normalizedAddress;
-      }
       if (edits.name !== undefined) {
         if (znsActive) {
           return {

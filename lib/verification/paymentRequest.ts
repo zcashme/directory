@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
+import { getVerificationAddressError } from "@/lib/profile/zcashAddress";
 import { buildZvsMemo, generateSessionId } from "@/lib/verification/session";
 import { resolveZnsName, ZnsUnavailableError } from "@/lib/zns/client";
 
@@ -44,7 +45,9 @@ export async function buildPaymentRequest(profileId: number): Promise<PaymentReq
     }
     if (!address) return { ok: false, error: "This Zcash Name is not currently registered." };
   }
-  if (!address) return { ok: false, error: "Profile not found" };
+  // Refuse now rather than take a payment for a code that cannot arrive.
+  const addressError = getVerificationAddressError(address ?? "");
+  if (!address || addressError) return { ok: false, error: addressError ?? "Profile not found" };
 
   const { amount, sessionLength } = isZnsActive ? ZNS : STANDARD;
   const sessionId = generateSessionId(sessionLength);
