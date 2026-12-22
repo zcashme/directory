@@ -11,7 +11,6 @@ import { useRouter } from "next/navigation";
 import type { SVGProps, FormEvent } from "react";
 import {
   createProfileAction,
-  insertProfileLinksAction,
   checkUsernameAvailabilityAction,
 } from "@/lib/signup/createProfileAction";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -365,6 +364,7 @@ export default function AddUserForm({
         country: nearestCity?.country || undefined,
         iso2: nearestCity?.iso2 || undefined,
         created_at: new Date().toISOString(),
+        links: finalLinkEntries,
       });
 
       if (!profileResult.ok || !profileResult.data) {
@@ -374,14 +374,6 @@ export default function AddUserForm({
       }
 
       const profile = profileResult.data;
-
-      const linksResult = await insertProfileLinksAction(profile.id, finalLinkEntries);
-      if (!linksResult.ok) {
-        // Continue anyway - profile is created
-      }
-
-
-
 
       const slugBase = normalizeUsernameForSlug(profile.name);
       const slug = `${slugBase}-${profile.id}`;

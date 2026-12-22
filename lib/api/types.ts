@@ -49,6 +49,7 @@ export interface CreateProfilePayload {
   country?: string;
   iso2?: string;
   created_at?: string;
+  links?: ProfileLinkInput[];
 }
 
 /**

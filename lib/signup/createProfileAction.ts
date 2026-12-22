@@ -7,13 +7,12 @@ import type {
   CreateProfileResponse,
   CheckUsernameAvailabilityResponse,
   CreateProfilePayload,
-  ProfileLinkInput,
 } from "@/lib/api/types";
-import type { VoidActionResult } from "@/lib/actions/types";
 import { isValidSignupAddress, SIGNUP_ADDRESS_ERROR } from "./addressValidation";
 
 /**
- * Server Action for creating a new profile
+ * Server Action for creating a new profile and its links.
+ * Links only ever go to the profile created here, never to an ID from the caller.
  * Used by AddUserForm component
  */
 export async function createProfileAction(profileData: CreateProfilePayload): Promise<CreateProfileResponse> {
@@ -43,17 +42,23 @@ export async function createProfileAction(profileData: CreateProfilePayload): Pr
 
     const { data, error } = await createProfile(profileData);
 
-    if (error) {
+    if (error || !data) {
       return {
         ok: false,
-        error: error.message || "Failed to create profile",
+        error: error?.message || "Failed to create profile",
       };
     }
 
-    return {
-      ok: true,
-      data: data!,
-    };
+    if (profileData.links?.length) {
+      try {
+        await insertProfileLinks(data.id, profileData.links);
+      } catch (linkError) {
+        // The profile exists, so signup still succeeds. Links can be added later.
+        console.error("Signup links failed:", linkError);
+      }
+    }
+
+    return { ok: true, data };
   } catch (error) {
     return {
       ok: false,
@@ -61,23 +66,6 @@ export async function createProfileAction(profileData: CreateProfilePayload): Pr
     };
   }
 }
-
-/**
- * Server Action for inserting profile links
- * Used by AddUserForm component
- */
-export async function insertProfileLinksAction(zcasherId: number, links: ProfileLinkInput[]): Promise<VoidActionResult> {
-  try {
-    await insertProfileLinks(zcasherId, links);
-    return { ok: true };
-  } catch (error) {
-    return {
-      ok: false,
-      error: String((error as Error)?.message || error),
-    };
-  }
-}
-
 
 /**
  * Server Action for checking username availability and verified ownership collisions.
