@@ -30,6 +30,7 @@ export default function ApiDocsPage() {
           <h2 className="text-2xl font-semibold mb-4 text-gray-900">Directory API</h2>
           <p className="text-gray-700 mb-6">
             The Directory API provides access to Zcash.me user profiles, addresses, and verified social links.
+            Lookup and directory are public. Social lookup needs an API key.
             For wallet integration documentation, see the{" "}
             <a href="https://github.com/zcashme/directory/blob/main/docs/wallet-api.md" className="text-[var(--color-brand-blue)] hover:underline" target="_blank" rel="noopener noreferrer">Wallet API Guide</a>.
           </p>
@@ -41,43 +42,23 @@ export default function ApiDocsPage() {
                 <span className="text-green-600 font-mono text-sm">GET</span>{" "}
                 <code className="text-sm bg-gray-100 px-2 py-1 rounded">/api/lookup/{"{username}"}</code>
               </h3>
-              <p className="text-sm text-gray-600 mb-3">Public endpoint. Resolve a username to a Zcash address.</p>
+              <p className="text-sm text-gray-600 mb-3">Get one profile by username: Zcash address, verification status and verified links.</p>
               <details className="text-sm">
                 <summary className="cursor-pointer text-[var(--color-brand-blue)] hover:underline">Response</summary>
                 <pre className="mt-2 p-3 bg-gray-900 text-gray-100 rounded overflow-x-auto">
 {`{
   "username": "alice",
   "display_name": "Alice",
-  "address": "u1...",
-  "address_verified": true
-}`}
-                </pre>
-              </details>
-            </div>
-
-            {/* Resolve */}
-            <div className="p-4 bg-white rounded-lg border border-gray-200">
-              <h3 className="font-semibold text-gray-900 mb-2">
-                <span className="text-green-600 font-mono text-sm">GET</span>{" "}
-                <code className="text-sm bg-gray-100 px-2 py-1 rounded">/api/resolve/{"{username}"}</code>
-              </h3>
-              <p className="text-sm text-gray-600 mb-3">Full profile including links and verification status.</p>
-              <details className="text-sm">
-                <summary className="cursor-pointer text-[var(--color-brand-blue)] hover:underline">Response</summary>
-                <pre className="mt-2 p-3 bg-gray-900 text-gray-100 rounded overflow-x-auto">
-{`{
-  "username": "alice",
-  "display_name": "Alice",
-  "profile_image_url": "https://...",
-  "bio": "Zcash enthusiast",
-  "nearest_city_name": "New York",
   "address": "u1...",
   "address_verified": true,
-  "verified_at": "2025-10-23T10:58:54.721199+00:00",
-  "authenticated_links": [
-    { "id": 1, "label": "alice", "url": "https://x.com/alice", "platform": "X", "is_verified": true }
-  ],
-  "unauthenticated_links": []
+  "zns_active": false,
+  "last_verified_at": "2025-10-23T10:58:54.721199+00:00",
+  "bio": "Zcash enthusiast",
+  "location": "New York",
+  "profile_image_url": "https://...",
+  "links": [
+    { "platform": "X", "label": "alice", "url": "https://x.com/alice" }
+  ]
 }`}
                 </pre>
               </details>

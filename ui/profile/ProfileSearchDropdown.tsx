@@ -119,7 +119,6 @@ export default function ProfileSearchDropdown({
 
     fetch(`/api/directory?q=${encodeURIComponent(query)}&limit=5&mode=header`, {
       signal: controller.signal,
-      headers: { "X-API-Key": process.env.NEXT_PUBLIC_API_KEY || "" },
     })
       .then(async (res) => {
         if (!res.ok) {
