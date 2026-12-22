@@ -44,9 +44,7 @@ export async function getUsernameAvailability(
     .select("id,name,address_verified")
     .ilike("name", username.trim());
 
-  if (error || !Array.isArray(data)) {
-    return { exists: false, verifiedExists: false, takenByOtherVerified: false };
-  }
+  if (error) throw new Error(`Username lookup failed: ${error.message}`);
 
   const matches = data.filter((row: { name?: string }) =>
     normalizeUsernameForCompare(row.name ?? "") === compareTarget

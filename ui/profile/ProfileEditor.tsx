@@ -9,6 +9,7 @@ import { PROTECTED_NAME_SIGNUP_ERROR, znsUpdateHref } from "@/lib/zns/name";
 import CitySearchDropdown from "@/ui/signup/CitySearchDropdown";
 import HelpIcon from "@/ui/common/HelpIcon";
 import ProfileField, { DeleteActionButton } from "@/ui/profile/ProfileField";
+import { MAX_BIO_LENGTH, MAX_DISPLAY_NAME_LENGTH, MAX_PROFILE_LINKS } from "@/lib/profile/profileRules";
 import { isValidUrl, normalizeUrl } from "@/lib/profile/urlValidation";
 import { isUsernameVerified, isZnsActiveProfile } from "@/lib/profile/profileUtils";
 import { sanitizeUsernameInput } from "@/lib/profile/usernamePolicy";
@@ -20,7 +21,6 @@ import { withFieldBorderState } from "@/ui/common/forms/styles";
 import { getVerificationAddressError } from "@/lib/profile/zcashAddress";
 import { detectProviderFromUrl, type SocialLinkAuthIntent } from "@/ui/links/providers";
 
-const MAX_DISPLAY_NAME_LENGTH = 32;
 
 function validateDisplayName(value: string): { valid: boolean; error?: string } {
   const trimmed = value.trim();
@@ -414,7 +414,13 @@ export default function ProfileEditor({
     const timer = setTimeout(async () => {
       const result = await checkUsernameAvailabilityAction(candidate, profile.id);
       if (cancelled) return;
-      if (result.ok && result.protected) {
+      if (!result.ok) {
+        setUsernameConflict("Could not check this username. Please try again.");
+        setUsernameStatus("taken");
+        if (form.name !== lastValidUsername) {
+          handleChange("name", lastValidUsername);
+        }
+      } else if (result.ok && result.protected) {
         setUsernameConflict(PROTECTED_NAME_SIGNUP_ERROR);
         setUsernameStatus("taken");
         if (form.name !== lastValidUsername) {
@@ -488,7 +494,15 @@ export default function ProfileEditor({
       );
     });
   }, [form.links]);
-  const hasInvalidFields = Boolean(addressFieldError || usernameConflict || displayNameError || hasInvalidLinks);
+  const activeLinks = form.links.filter((l) => !l._delete && (l.id !== null || (l.url ?? "").trim()));
+  const linksError = activeLinks.some((l) => !(l.url ?? "").trim())
+    ? "A link is empty. Fill it in or delete it."
+    : activeLinks.length > MAX_PROFILE_LINKS && activeLinks.some((l) => l.id === null)
+      ? `A profile can have up to ${MAX_PROFILE_LINKS} links.`
+      : null;
+  const hasInvalidFields = Boolean(
+    addressFieldError || usernameConflict || displayNameError || hasInvalidLinks || linksError
+  );
 
   const handleStartVerification = () => {
     if (hasInvalidFields) {
@@ -942,7 +956,7 @@ export default function ProfileEditor({
             <textarea
               id="bio"
               rows={3}
-              maxLength={100}
+              maxLength={MAX_BIO_LENGTH}
               value={form.bio}
               placeholder={deletedFields.bio ? "" : originals.bio}
               onChange={(e) => handleChange("bio", e.target.value)}
@@ -1224,6 +1238,7 @@ export default function ProfileEditor({
         >
           ＋ Add Link
         </Button>
+        {linksError && <p className="mt-1 text-xs text-red-600">{linksError}</p>}
 
         {/* Footer */}
         <div className="mt-8 pt-4 border-t border-black/10">

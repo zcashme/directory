@@ -1,7 +1,12 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
-import { isValidZnsName, normalizeZnsName } from "@/lib/zns/name";
+import {
+  INVALID_USERNAME_ERROR,
+  isValidZnsName,
+  normalizeZnsName,
+  PROTECTED_NAME_SIGNUP_ERROR,
+} from "@/lib/zns/name";
 import { resolveZnsName } from "@/lib/zns/client";
 import { getUsernameAvailability } from "@/lib/profile/profileQueries";
 
@@ -53,9 +58,8 @@ export async function getProtectedNameInfo(name: string): Promise<ProtectedNameI
     .limit(1)
     .maybeSingle();
 
-  if (error || !data?.normalized_name) {
-    return { kind: "none" };
-  }
+  if (error) throw new Error(`Protected name lookup failed: ${error.message}`);
+  if (!data?.normalized_name) return { kind: "none" };
 
   const kind: ProtectedNameKind = data.zm_priority_claim === true ? "zm_priority" : "protected";
   return { kind };
@@ -96,4 +100,23 @@ export async function getUsernameJoinAvailability(
     waitlistCount,
     protected: protectedName.kind !== "none",
   };
+}
+
+/**
+ * Why this username cannot be used, or null if it can. A profile may always
+ * change the capitals in its own name. Throws if a check cannot be completed.
+ */
+export async function getUsernameError(
+  username: string,
+  profileId?: number,
+  currentName?: string
+): Promise<string | null> {
+  if (!isValidZnsName(username)) return INVALID_USERNAME_ERROR;
+  if (currentName?.toLowerCase() === username) return null;
+
+  const availability = await getUsernameJoinAvailability(username, profileId);
+  if (availability.protected) return PROTECTED_NAME_SIGNUP_ERROR;
+  if (availability.znsOwned) return "This Zcash Name has already been claimed. Choose another username.";
+  if (availability.takenByOtherVerified) return "That name is already used by a verified profile.";
+  return null;
 }

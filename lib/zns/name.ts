@@ -8,6 +8,8 @@ export const ZCASH_NAMES_ORIGIN = "https://zcashnames.com";
 export const PROTECTED_NAME_SIGNUP_ERROR =
   "This name is protected and cannot be used as a Zcash.me username.";
 
+export const INVALID_USERNAME_ERROR = "Usernames can only use letters a-z and numbers.";
+
 /**
  * Trim, lowercase, and strip one trailing .zcash / .zec suffix.
  * Does not strip other characters — `alice_bob` is not `alicebob`.
