@@ -48,7 +48,7 @@ Direct access to internal paths like `/swap-app` without the subdomain returns 4
 /ui    → Shared React components by feature
 ```
 
-All sub-apps share `/lib` and `/ui`. Public wallet API docs: `docs/wallet-api.md`.
+All sub-apps share `/lib` and `/ui`. Public API docs: `app/docs/api/page.tsx`.
 
 ## Rules
 Constraints that are not obvious from reading one file. Do not break them.
