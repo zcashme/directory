@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { validate as validateMultichainAddress } from "multichain-address-validator";
 import AmountAndWallet from "@/ui/verification/AmountAndWallet";
 import SwapAddressInput from "@/ui/swap/SwapAddressInput";
-import { getZcashAddressHint, validateZcashAddress } from "@/ui/signup/zcashAddress";
+import { getZcashAddressHint, validateZcashAddress } from "@/lib/profile/zcashAddress";
 import SwapQuoteDisplay from "@/ui/swap/SwapQuoteDisplay";
 import SwapDepositDisplay from "@/ui/swap/SwapDepositDisplay";
 import SwapSlippageControl from "@/ui/swap/SwapSlippageControl";

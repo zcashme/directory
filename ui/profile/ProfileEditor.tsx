@@ -17,7 +17,7 @@ import type { Profile, EnrichedProfileLink } from "@/lib/profile/types";
 import Alert from "@/ui/common/feedback/Alert";
 import Button from "@/ui/common/buttons/Button";
 import { withFieldBorderState } from "@/ui/common/forms/styles";
-import { validateZcashAddress } from "@/ui/signup/zcashAddress";
+import { getVerificationAddressError } from "@/lib/profile/zcashAddress";
 import { detectProviderFromUrl, type SocialLinkAuthIntent } from "@/ui/links/providers";
 
 const MAX_DISPLAY_NAME_LENGTH = 32;
@@ -476,16 +476,7 @@ export default function ProfileEditor({
     setAvatarUploadError(null);
   };
 
-  const addressValidation = validateZcashAddress(form.address.trim());
-
-  const getAddressFieldError = () => {
-    if (!form.address.trim()) return "Zcash Address is required to start verification.";
-    if (!addressValidation.valid) return "Enter a valid Zcash address.";
-    if (addressValidation.type === "tex") return "TEX addresses are not supported for verification. Use a z- or u-address.";
-    if (addressValidation.type === "transparent") return "Transparent addresses are not supported for verification. Use a z- or u-address.";
-    return null;
-  };
-  const addressFieldError = isZnsActive ? null : getAddressFieldError();
+  const addressFieldError = isZnsActive ? null : getVerificationAddressError(form.address);
   const hasInvalidLinks = useMemo(() => {
     return form.links.some((row) => {
       const isVerified = !!row.is_verified;

@@ -1,17 +1,15 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { Profile } from "@/lib/profile/types";
-import type { ProfileEditsPayload } from "@/lib/api/types";
+import type { APIResponse, ProfileEditsPayload } from "@/lib/api/types";
 import QrUriBlock from "@/ui/verification/QrUriBlock";
 import { OtpInput } from "@/ui/verification/OtpInput";
-import { generateMemoAction } from "@/lib/verification/generateMemoAction";
-import { confirmOtpAction } from "@/lib/verification/confirmOtpAction";
 import Alert from "@/ui/common/feedback/Alert";
 import {
   OUTLINE_ACTION_BUTTON_CLASSES,
 } from "@/ui/common/buttons/styles";
 import { useEditsStore } from "@/ui/profile/store";
-import { isZnsActiveProfile } from "@/lib/profile/profileUtils";
+import { buildSlug, isZnsActiveProfile } from "@/lib/profile/profileUtils";
 
 interface ProfileVerificationProps {
   profile: Profile;
@@ -19,6 +17,28 @@ interface ProfileVerificationProps {
   onClose?: () => void;
   onLoadingStateChange?: (isLoading: boolean) => void;
   onQrReady?: () => void;
+}
+
+type VerificationRequest =
+  | { username: string }
+  | { sessionId: string; code: string; edits?: ProfileEditsPayload };
+
+interface VerificationResult {
+  status?: string;
+  sessionId?: string;
+  memo?: string;
+  uri?: string;
+  attemptsLeft?: number;
+  profile_image_url?: string | null;
+}
+
+async function requestVerification(body: VerificationRequest): Promise<APIResponse<VerificationResult>> {
+  const response = await fetch("/api/profile/verification", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return response.json();
 }
 
 function formatLinkChange(count: number, action: "added" | "updated" | "removed"): string | null {
@@ -219,14 +239,13 @@ export default function ProfileVerification({
   const [otpResult, setOtpResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [hasSentPayment, setHasSentPayment] = useState(false);
 
-  // Memo + URI returned from the server
+  // Session, memo and URI returned from the server
+  const [sessionId, setSessionId] = useState("");
   const [currentMemo, setCurrentMemo] = useState("");
   const [currentUri, setCurrentUri] = useState("");
-  const [otpAttemptsLeft, setOtpAttemptsLeft] = useState(5);
   const lastGenerateTriggerRef = useRef(generateQrTrigger);
   const lastShowQrSectionRef = useRef(false);
   const hasZeroFeeOtp = isZnsActiveProfile(profile);
-  const verificationAmountZec = hasZeroFeeOtp ? "0.0001" : "0.002";
   const minAmountHint = hasZeroFeeOtp
     ? "Include a minimum of 0.0001 ZEC (10,000 zats)."
     : "Include a minimum of 0.002 ZEC.";
@@ -249,15 +268,15 @@ export default function ProfileVerification({
     setError("");
     setOtpResult(null);
     setOtp("");
-    setOtpAttemptsLeft(5);
     setHasSentPayment(false);
 
     try {
-      const result = await generateMemoAction(profile.id, verificationAmountZec);
+      const result = await requestVerification({ username: buildSlug(profile) });
 
-      if (result.ok && result.memo && result.uri) {
-        setCurrentMemo(result.memo);
-        setCurrentUri(result.uri);
+      if (result.ok && result.data.sessionId && result.data.memo && result.data.uri) {
+        setSessionId(result.data.sessionId);
+        setCurrentMemo(result.data.memo);
+        setCurrentUri(result.data.uri);
         setQrVisible(true);
       } else {
         setError(result.error ?? "Failed to generate QR code.");
@@ -267,7 +286,7 @@ export default function ProfileVerification({
     } finally {
       setIsGeneratingQr(false);
     }
-  }, [profile?.id, verificationAmountZec]);
+  }, [profile]);
 
   useEffect(() => {
     if (!generateQrTrigger) return;
@@ -284,15 +303,7 @@ export default function ProfileVerification({
   // Handle OTP submission
   const handleSubmitOtp = useCallback(async () => {
     const otpValue = otp.trim();
-    if (otpValue.length !== 6 || !profile.id || !currentMemo) return;
-
-    if (otpAttemptsLeft <= 0) {
-      setOtpResult({
-        ok: false,
-        message: "Too many attempts. Please generate a new QR code.",
-      });
-      return;
-    }
+    if (otpValue.length !== 6 || !sessionId) return;
 
     setIsSubmitting(true);
     setOtpResult(null);
@@ -301,7 +312,7 @@ export default function ProfileVerification({
     try {
       // Build edits payload from store
       const edits = buildEditsPayload();
-      const response = await confirmOtpAction(profile.id, otpValue, currentMemo, edits);
+      const response = await requestVerification({ sessionId, code: otpValue, edits });
 
       if (response.ok) {
         if (response.data.status === "deleted") {
@@ -310,13 +321,8 @@ export default function ProfileVerification({
           setTimeout(() => { window.location.assign("/"); }, 1000);
           return;
         }
-        const responseData = response.data as Record<string, unknown> | undefined;
         const nextProfileImageUrl =
-          typeof responseData?.profile_image_url === "string"
-            ? responseData.profile_image_url
-            : responseData?.profile_image_url === null
-              ? ""
-              : null;
+          response.data.profile_image_url === undefined ? null : response.data.profile_image_url ?? "";
         if (nextProfileImageUrl !== null) {
           updateField("profile_image_url", nextProfileImageUrl);
           clearPendingAvatarUpload();
@@ -332,12 +338,7 @@ export default function ProfileVerification({
           window.location.reload();
         }, 1000);
       } else {
-        const status =
-          response.data && typeof response.data === "object" && "status" in response.data
-            ? String((response.data as Record<string, unknown>).status ?? "")
-            : "";
-
-        if (status !== "invalid_code") {
+        if (response.data?.status !== "invalid_code") {
           setOtpResult({
             ok: false,
             message: response.error || "Verification failed. Please try again.",
@@ -345,30 +346,21 @@ export default function ProfileVerification({
           return;
         }
 
-        const remaining = otpAttemptsLeft - 1;
-        setOtpAttemptsLeft(remaining);
+        const remaining = response.data?.attemptsLeft ?? 0;
         setOtp("");
-
-        if (remaining <= 0) {
-          setOtpResult({
-            ok: false,
-            message: "Too many attempts. Please generate a new QR code.",
-          });
-          setHasSentPayment(false);
-          setQrVisible(false);
-        } else {
-          setOtpResult({
-            ok: false,
-            message: `Invalid code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
-          });
-        }
+        setOtpResult({
+          ok: false,
+          message: remaining > 0
+            ? `Invalid code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`
+            : "Invalid code. Too many attempts. Please try again later.",
+        });
       }
     } catch {
       setOtpResult({ ok: false, message: "An error occurred. Please try again." });
     } finally {
       setIsSubmitting(false);
     }
-  }, [otp, profile.id, currentMemo, otpAttemptsLeft, buildEditsPayload, buildEditsSummary, clearPendingAvatarUpload, updateField]);
+  }, [otp, sessionId, buildEditsPayload, buildEditsSummary, clearPendingAvatarUpload, updateField]);
 
   // Handle OTP input change - strip non-digits
   const handleOtpChange = useCallback((value: string) => {

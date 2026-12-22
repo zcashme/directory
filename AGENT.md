@@ -48,7 +48,7 @@ Direct access to internal paths like `/swap-app` without the subdomain returns 4
 /ui    → Shared React components by feature
 ```
 
-All sub-apps share `/lib` and `/ui`. Public wallet API docs: `docs/wallet-api.md`.
+All sub-apps share `/lib` and `/ui`. Public API docs: `app/docs/api/page.tsx`.
 
 ## Rules
 Constraints that are not obvious from reading one file. Do not break them.
@@ -57,10 +57,16 @@ Constraints that are not obvious from reading one file. Do not break them.
   (`lib/verification/session.ts`). 16-digit session ID for standard verification (minimum
   0.002 ZEC); 48-digit session ID for the zero-fee OTP on ZNS-backed profiles. The OTP is
   HMAC-SHA256 over the session ID followed by the address, keyed with `ZVS_SECRET_SEED`, reduced
-  to 6 digits (`lib/verification/otp.ts`). The server is stateless and re-derives it on every call.
-- **OTP attempt limit is client-side only.** 5 tries in React state
-  (`ui/verification/ProfileVerification.tsx`), reset by generating a new QR. It is a UX
-  guardrail, not a security control.
+  to 6 digits (`lib/verification/otp.ts`). The code itself is never stored; the server
+  re-derives it on every call.
+- **OTP limits are enforced on the server.** `POST /api/profile/verification` is public and does
+  both steps: it issues a session ID for a username, then accepts that ID with the code and edits.
+  Sessions last 1 hour and work once (`lib/verification/sessionStore.ts`). Every attempt is counted
+  before the code is checked: 10 per hour per profile, 100 per day per IP
+  (`lib/verification/rateLimit.ts`). Both keep their rows in `zm_auth_state`; if the database
+  fails, verification is refused. Never take the profile or address from the caller when
+  confirming, never call `saveVerifiedProfile` without these checks, and never export it from a
+  `"use server"` file.
 - **Social link verification only flips `is_verified`.** OAuth proves control of one social
   account; it does not authorize profile edits. `ui/links/verifyLink.ts` must bind the proof to
   the exact existing `zcasher_links` row chosen before the redirect, and may only change

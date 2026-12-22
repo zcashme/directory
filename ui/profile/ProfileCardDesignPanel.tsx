@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import type { Profile, EnrichedProfileLink, ProfileLink } from "@/lib/profile/types";
 import { useEditsStore, type ParsedLink } from "@/ui/profile/store";
 import Button from "@/ui/common/buttons/Button";
-import { validateZcashAddress } from "@/ui/signup/zcashAddress";
+import { getVerificationAddressError } from "@/lib/profile/zcashAddress";
 import {
   PROFILE_CARD_THEMES,
   normalizeProfileCardThemeSelectionId,
@@ -239,12 +239,7 @@ export default function ProfileCardDesignPanel({ profile, onGenerateQr }: Profil
   const addressInput = deletedFields.address
     ? ""
     : ((form.address ?? "").trim() || (profile.address ?? "").trim());
-  const addressValidation = validateZcashAddress(addressInput);
-  const addressReadyForVerification =
-    !!addressInput &&
-    addressValidation.valid &&
-    addressValidation.type !== "tex" &&
-    addressValidation.type !== "transparent";
+  const addressReadyForVerification = getVerificationAddressError(addressInput) === null;
   const isThemePackageLocked = selectedThemePackageId === "maxi_theme";
 
   const renderPaletteSection = ({
