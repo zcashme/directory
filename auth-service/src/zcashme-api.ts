@@ -31,8 +31,8 @@ export interface ProfileMatch {
 }
 
 export interface ProfileEdits {
-  display_name?: string;
-  bio?: string;
+  display_name?: string | null;
+  bio?: string | null;
   links: Array<{ id?: number; url: string; label?: string; platform?: string; _delete?: boolean }>;
 }
 
@@ -60,8 +60,8 @@ export async function searchProfiles(query: string): Promise<ProfileMatch[]> {
 
   return json.results.map((row: any): ProfileMatch => ({
     id: row.id,
-    // Profiles without a stored slug use the same fallback as their zcash.me link.
-    username: row.slug || (row.address_verified ? row.username : `${row.username}-${row.id}`),
+    // Names can be shared, so a profile without a stored slug needs its ID.
+    username: row.slug || `${row.username}-${row.id}`,
     name: row.username,
     display_name: row.display_name,
     bio: row.bio,
@@ -85,17 +85,19 @@ export async function startVerification(username: string): Promise<Reply<Started
   return { ok: false, status, error: json.error || "Could not start verification." };
 }
 
-/** Check the code and save the edits. Only `ok: true` proves control of the profile. */
+/**
+ * Check the code and save the edits. Only `ok: true` proves control of the profile.
+ * `linksSaved` is false when the code was right but some links were not saved.
+ */
 export async function confirmVerification(
   sessionId: string,
   code: string,
   edits: ProfileEdits,
-): Promise<Reply<null>> {
+): Promise<Reply<{ linksSaved: boolean }>> {
   const { status, json } = await call("/api/profile/verification", { sessionId, code, edits });
   if (status === 200 && json.data?.status === "verified") {
-    // The code was right but a link was not saved. The person is still signed in.
-    if (!json.ok) console.error("Signed in, but some edits were not saved:", json.error);
-    return { ok: true, data: null };
+    if (!json.ok) console.error("Verified, but some links were not saved:", json.error);
+    return { ok: true, data: { linksSaved: json.ok } };
   }
   return { ok: false, status, error: json.error || "Verification failed." };
 }

@@ -29,8 +29,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /** Only these fields can be edited while signing in. */
 function readProfileEdits(value: any): ProfileEdits {
   const edits: ProfileEdits = { links: Array.isArray(value?.links) ? value.links : [] };
-  if (typeof value?.display_name === "string") edits.display_name = value.display_name;
-  if (typeof value?.bio === "string") edits.bio = value.bio;
+  if (typeof value?.display_name === "string") edits.display_name = value.display_name || null;
+  if (typeof value?.bio === "string") edits.bio = value.bio || null;
   return edits;
 }
 
@@ -86,6 +86,9 @@ async function verify(req: Request, res: Response, details: any, provider: any) 
 
   const confirmed = await confirmVerification(session.sessionId, String(req.body?.code ?? "").trim(), edits);
   if (!confirmed.ok) return res.status(confirmed.status).json({ error: confirmed.error });
+  if (proof && !confirmed.data.linksSaved) {
+    return res.status(500).json({ error: "Your PGPZ link could not be saved. Please sign in again." });
+  }
 
   const accountId = String(session.profileId);
   const grant = new provider.Grant({ accountId, clientId: details.params.client_id as string });
@@ -95,7 +98,8 @@ async function verify(req: Request, res: Response, details: any, provider: any) 
     login: { accountId },
     consent: { grantId },
   });
-  await deletePaymentSession(details.uid);
+  // The row expires by itself, so a failed cleanup must not stop the sign-in.
+  await deletePaymentSession(details.uid).catch((error) => console.error("Cleanup failed:", error));
 
   // This endpoint is called with fetch(). Returning a cross-origin redirect
   // makes the browser follow it as an XHR request, which can fail CORS even
