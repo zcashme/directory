@@ -15,40 +15,35 @@ This document explains the API endpoints for wallet integrations with Zcash.me d
 
 ## Authentication
 
-Most endpoints require an API key:
+`/api/lookup` and `/api/directory` are public. `/api/social` requires an API key:
 
 ```
 X-API-Key: YOUR_KEY
 ```
 
-If the key is missing or invalid, the API returns `401 unauthorized`.
+If the key is missing or invalid, the API returns `401 unauthorized`. To obtain a key, contact the Zcash.me team.
 
-To obtain an API key for your wallet, contact the Zcash.me team.
-
-**Exception:** The `/api/lookup` endpoint is public and requires no authentication.
-
-## Rate limits and caching
+## Caching
 
 | Endpoint | Cache TTL | Auth |
 |----------|-----------|------|
 | `/api/lookup` | 300 seconds | Public |
-| `/api/directory` | 30 seconds | API key |
-| `/api/resolve` | 60 seconds | API key |
+| `/api/directory` | 30 seconds | Public |
 | `/api/social` | 300 seconds | API key |
 
 ---
 
 ## Endpoints
 
-### 1) Lookup (Public)
+### 1) Lookup
 
 ```
 GET /api/lookup/{username}
 ```
 
-Resolve a ZcashMe username to a Zcash unified address. No authentication required. CORS enabled for browser-based clients.
+Get one profile by username: Zcash address, verification status and verified links. CORS enabled for browser-based clients.
 
-This is the recommended endpoint for wallets that only need name-to-address resolution.
+This is the recommended endpoint for wallets.
 
 #### Example
 
@@ -69,7 +64,15 @@ console.log(data.address); // "u1abc..."
   "username": "yoshi",
   "display_name": "Yoshi",
   "address": "u1abc...",
-  "address_verified": true
+  "address_verified": true,
+  "zns_active": false,
+  "last_verified_at": "2025-10-23T10:58:54.721199+00:00",
+  "bio": "Zcash enthusiast and builder.",
+  "location": "Denver",
+  "profile_image_url": "https://example.com/avatar.jpg",
+  "links": [
+    { "platform": "X", "label": "yoshi", "url": "https://x.com/yoshi" }
+  ]
 }
 ```
 
@@ -79,6 +82,12 @@ console.log(data.address); // "u1abc..."
 | `display_name` | string \| null | Optional display name set by the user |
 | `address` | string | Zcash unified address |
 | `address_verified` | boolean | Whether the user has verified ownership of this address |
+| `zns_active` | boolean | Whether the profile is bound to a registered Zcash Name (ZNS) |
+| `last_verified_at` | string \| null | ISO timestamp of last verification |
+| `bio` | string \| null | Profile bio |
+| `location` | string \| null | Location |
+| `profile_image_url` | string \| null | Avatar URL |
+| `links` | array | Verified links only (`platform`, `label`, `url`) |
 
 #### Error Responses
 
@@ -193,46 +202,7 @@ GET /api/directory?q=cobra&limit=25
 
 ---
 
-### 3) Resolve Username
-
-```
-GET /api/resolve/{username}
-```
-
-Full profile details for a specific user, including all links. Use this when you need more than just the address (bio, links, avatar, etc.).
-
-For address-only resolution, prefer `/api/lookup/{username}` instead.
-
-#### Example
-
-```
-GET /api/resolve/cobra
-```
-
-#### Response
-
-```json
-{
-  "username": "cobra",
-  "display_name": "Cobra",
-  "profile_image_url": "https://example.com/avatar.jpg",
-  "bio": "Zcash enthusiast and builder.",
-  "nearest_city_name": "Denver",
-  "address": "u1...",
-  "address_verified": true,
-  "verified_at": "2025-10-23T10:58:54.721199+00:00",
-  "authenticated_links": [
-    { "id": 1, "label": "cobra.example.com", "url": "https://cobra.example.com", "is_verified": true }
-  ],
-  "unauthenticated_links": [
-    { "id": 2, "label": "cobracrypto", "url": "https://x.com/cobracrypto", "is_verified": false }
-  ]
-}
-```
-
----
-
-### 4) Resolve Social Handle
+### 3) Resolve Social Handle
 
 ```
 GET /api/social?platform=<platform>&handle=<handle>
@@ -315,7 +285,7 @@ All errors return a JSON object with an `error` field:
 | Status | Error | Description |
 |--------|-------|-------------|
 | 400 | `invalid_username`, `missing_parameters` | Bad request |
-| 401 | `unauthorized` | API key missing or invalid |
+| 401 | `unauthorized` | API key missing or invalid (`/api/social` only) |
 | 404 | `not_found`, `no_address` | Username or handle not found |
 | 500 | `search_failed`, `lookup_failed`, `links_lookup_failed` | Server error |
 | 503 | `service_unavailable` | Service temporarily down |
@@ -371,8 +341,7 @@ async function resolveInput(input) {
 ```javascript
 // Debounce search input by 200-300ms
 const response = await fetch(
-  `https://zcash.me/api/directory?q=${encodeURIComponent(query)}&limit=10`,
-  { headers: { 'X-API-Key': 'YOUR_KEY' } }
+  `https://zcash.me/api/directory?q=${encodeURIComponent(query)}&limit=10`
 );
 const { results } = await response.json();
 
@@ -397,6 +366,9 @@ results.forEach(profile => {
 
 ## Changelog
 
+- **2026-12:** Removed `/api/resolve`
+  - Use `/api/lookup/{username}`, or `/api/directory` for unverified links
+  - Documented that `/api/directory` is public and needs no API key
 - **2026-12:** Updated `/api/directory` response
   - Removed `is_maxi` (always `false` since Maxi was retired)
   - Removed the details lookup error (`maxi_lookup_failed`); `slug`, `zns_active` and `zns_name` now come with the search results
