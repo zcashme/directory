@@ -56,7 +56,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   // Narrow by URL in the database, then compare exactly in isAccountUrl.
-  const escaped = handle.replace(/_/g, "\\_");
+  const escaped = handle.replace(/[\\_]/g, "\\$&");
   const urlFilter = [`/${escaped}`, `/@${escaped}`]
     .flatMap((path) => [`%${path}`, `%${path}/%`, `%${path}?%`, `%${path}#%`])
     .map((pattern) => `url.ilike.${orQuote(pattern)}`)
