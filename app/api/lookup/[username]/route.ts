@@ -1,20 +1,19 @@
 import { NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
-import { enforceApiGuard, jsonResponse } from "@/lib/api/guard";
+import { jsonResponse } from "@/lib/api/response";
 import { getPublicPaymentAddress } from "@/lib/profile/profileUtils";
 import { buildCanonicalSlug, resolveProfileSlug } from "@/lib/profile/usernameResolution";
+
+const CACHE_SECONDS = 300;
 
 interface RouteParams {
   username: string;
 }
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<RouteParams> }
 ): Promise<Response> {
-  const guard = await enforceApiGuard(request, { cacheSeconds: 300, public: true });
-  if (guard instanceof Response) return guard;
-
   const resolvedParams = await params;
   const rawUsername = resolvedParams?.username || "";
   const username = decodeURIComponent(String(rawUsername)).trim();
@@ -70,6 +69,6 @@ export async function GET(
       links: links || [],
     },
     200,
-    guard.cacheSeconds
+    CACHE_SECONDS
   );
 }

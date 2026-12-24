@@ -21,13 +21,13 @@ export interface UsernameJoinAvailability {
   protected: boolean;
 }
 
-export type ProtectedNameKind = "none" | "protected" | "zm_priority";
+type ProtectedNameKind = "none" | "protected" | "zm_priority";
 
 export interface ProtectedNameInfo {
   kind: ProtectedNameKind;
 }
 
-export async function getWaitlistCountForName(name: string): Promise<number> {
+async function getWaitlistCountForName(name: string): Promise<number> {
   const normalized = normalizeZnsName(name);
   if (!normalized) return 0;
 

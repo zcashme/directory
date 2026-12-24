@@ -51,9 +51,9 @@ const CARD_STROKE_WIDTH = 2.8;
 const AVATAR_STROKE_WIDTH = 2.8;
 const TRAY_FRAME_HEIGHT = 120;
 
-export type OgTrayKind = "x" | "github" | "site";
+type OgTrayKind = "x" | "github" | "site";
 
-export interface OgTrayRow {
+interface OgTrayRow {
   kind: OgTrayKind;
   label: string;
   domain: string;

@@ -3,7 +3,7 @@ import { sanitizeZnsUsernameInput } from "@/lib/zns/name";
 export const sanitizeUsernameInput = (raw: string): string =>
   sanitizeZnsUsernameInput(raw);
 
-export const sanitizeLegacyUsernameInput = (raw: string): string =>
+const sanitizeLegacyUsernameInput = (raw: string): string =>
   (raw ?? "")
     .normalize("NFKC")
     .trim()

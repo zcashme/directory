@@ -111,7 +111,7 @@ export default function ApiDocsPage() {
                 <span className="text-green-600 font-mono text-sm">GET</span>{" "}
                 <code className="text-sm bg-gray-100 px-2 py-1 rounded">/api/social?platform=x&handle={"{handle}"}</code>
               </h3>
-              <p className="text-sm text-gray-600 mb-3">Find a Zcash address by social media handle. Temporarily unavailable.</p>
+              <p className="text-sm text-gray-600 mb-3">Find a Zcash address by verified social media handle. Cached for 5 minutes. For Discord, use the last part of the profile URL, not the display name. Returns 409 <code>ambiguous_handle</code> if profiles with different addresses have verified the same handle. Warn before sending if <code>address_verified</code> is false.</p>
               <p className="text-xs text-gray-500">Supported platforms: x, twitter, github, instagram, reddit, linkedin, discord, tiktok, bluesky, mastodon, snapchat, telegram</p>
             </div>
           </div>

@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 
-export interface ValidationResult {
+interface ValidationResult {
   valid: boolean;
   reason?: string | null;
 }
 
-export interface FieldValidationState {
+interface FieldValidationState {
   valid: boolean;
   reason: string | null;
 }

@@ -187,7 +187,7 @@ function InvestFeedback() {
   );
 }
 
-export function MarkdownBody({ markdown }: { markdown: string }) {
+function MarkdownBody({ markdown }: { markdown: string }) {
   const blocks: React.ReactNode[] = [];
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   let index = 0;

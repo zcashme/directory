@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  // Keys are no longer checked, but older wallets still send these headers.
   'Access-Control-Allow-Headers': 'Content-Type, X-API-Key, Authorization',
   'Access-Control-Max-Age': '86400',
 };
@@ -13,7 +14,6 @@ const corsHeaders = {
 // To add a new app, add one entry here — everything else derives from it.
 const apps: Record<string, { path: string; aliases?: string[] }> = {
   swap:    { path: '/swap-app', aliases: ['swaps'] },
-  donate:  { path: '/donate-app' },
   blog:    { path: '/blog-app' },
 };
 

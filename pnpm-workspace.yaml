@@ -2,3 +2,6 @@ allowBuilds:
   sharp: true
 onlyBuiltDependencies:
   - sharp
+overrides:
+  # satori pins 0.7.3, which has GHSA-px8p-9vwx-vf98. Remove once satori updates.
+  fflate@0.7.3: 0.7.5

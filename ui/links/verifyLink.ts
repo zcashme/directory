@@ -94,10 +94,8 @@ export async function verifySocialLink(
   const identity = user.identities?.find((i) => i.provider === provider.key);
   if (!identity) return { ok: false, error: "No matching OAuth identity in session" };
 
-  const identityData = {
-    ...((user.user_metadata ?? {}) as Record<string, unknown>),
-    ...((identity.identity_data ?? {}) as Record<string, unknown>),
-  };
+  // Only what the provider sent. Users can edit user_metadata, so it proves nothing.
+  const identityData = (identity.identity_data ?? {}) as Record<string, unknown>;
   const oauthIdentifiers = [
     provider.getHandle(identityData),
     provider.getUsername?.(identityData) ?? null,

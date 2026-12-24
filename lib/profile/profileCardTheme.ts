@@ -1,4 +1,4 @@
-export type ProfileCardThemeId =
+type ProfileCardThemeId =
   | "lavender"
   | "rose"
   | "sky_blue"
@@ -7,11 +7,11 @@ export type ProfileCardThemeId =
   | "noir";
 
 export type ProfileCardThemeSelectionId = ProfileCardThemeId | "none";
-export type ProfilePageBackgroundId = ProfileCardThemeId;
+type ProfilePageBackgroundId = ProfileCardThemeId;
 export type ProfilePageBackgroundSelectionId = ProfilePageBackgroundId | "none";
-export type ProfileCardBorderId = ProfileCardThemeId;
+type ProfileCardBorderId = ProfileCardThemeId;
 export type ProfileCardBorderSelectionId = ProfileCardBorderId | "none";
-export type ProfileThemePackageId = "maxi_theme";
+type ProfileThemePackageId = "maxi_theme";
 export type ProfileThemePackageSelectionId = ProfileThemePackageId | "none";
 
 export interface ProfileCardThemeDefinition {
@@ -28,7 +28,7 @@ export interface ProfileCardBorderDefinition {
   color: string;
 }
 
-export interface ProfileThemePackageDefinition {
+interface ProfileThemePackageDefinition {
   id: ProfileThemePackageId;
   label: string;
   cardSurface: string;
@@ -59,7 +59,7 @@ export const PROFILE_CARD_THEMES: readonly ProfileCardThemeDefinition[] = [
   { id: "noir", label: "Noir", background: "#16181c", text: "#f5f6f8", isDark: true },
 ] as const;
 
-export const PROFILE_THEME_PACKAGES: readonly ProfileThemePackageDefinition[] = [
+const PROFILE_THEME_PACKAGES: readonly ProfileThemePackageDefinition[] = [
   {
     id: "maxi_theme",
     label: "Zcash Theme",
@@ -73,8 +73,8 @@ export const PROFILE_THEME_PACKAGES: readonly ProfileThemePackageDefinition[] = 
   },
 ] as const;
 
-export const DEFAULT_PROFILE_CARD_BACKGROUND = "transparent";
-export const DEFAULT_PROFILE_CARD_TEXT = "#111827";
+const DEFAULT_PROFILE_CARD_BACKGROUND = "transparent";
+const DEFAULT_PROFILE_CARD_TEXT = "#111827";
 export const DEFAULT_PROFILE_PAGE_BACKGROUND = "#faf6ed";
 
 const THEME_ID_LOOKUP = new Map(
@@ -93,7 +93,7 @@ function normalizeSelection(value: unknown): string | null {
   return normalized || null;
 }
 
-export function normalizeProfileCardThemeId(value: unknown): ProfileCardThemeId | null {
+function normalizeProfileCardThemeId(value: unknown): ProfileCardThemeId | null {
   const normalized = normalizeSelection(value);
   if (!normalized) return null;
 
@@ -109,7 +109,7 @@ export function normalizeProfileCardThemeSelectionId(value: unknown): ProfileCar
   return normalizeProfileCardThemeId(normalized);
 }
 
-export function normalizeProfileThemePackageId(value: unknown): ProfileThemePackageId | null {
+function normalizeProfileThemePackageId(value: unknown): ProfileThemePackageId | null {
   const normalized = normalizeSelection(value);
   if (!normalized) return null;
   return THEME_PACKAGE_ID_LOOKUP.has(normalized as ProfileThemePackageId)
@@ -137,7 +137,7 @@ export function getProfileCardTheme(value: unknown): ProfileCardThemeDefinition 
   return THEME_ID_LOOKUP.get(normalized) ?? null;
 }
 
-export function getProfileThemePackage(value: unknown): ProfileThemePackageDefinition | null {
+function getProfileThemePackage(value: unknown): ProfileThemePackageDefinition | null {
   const normalized = normalizeProfileThemePackageSelectionId(value);
   if (!normalized || normalized === "none") return null;
   return THEME_PACKAGE_ID_LOOKUP.get(normalized) ?? null;
@@ -175,7 +175,7 @@ export function getProfileCardBorder(value: unknown): ProfileCardBorderDefinitio
   };
 }
 
-export function resolveProfileCardColors(value: unknown): {
+function resolveProfileCardColors(value: unknown): {
   theme: ProfileCardThemeDefinition | null;
   background: string;
   text: string;
@@ -196,7 +196,7 @@ export function resolveProfileCardColors(value: unknown): {
   };
 }
 
-export function resolveProfilePageBackgroundColor(value: unknown): {
+function resolveProfilePageBackgroundColor(value: unknown): {
   theme: ProfileCardThemeDefinition | null;
   background: string;
 } {

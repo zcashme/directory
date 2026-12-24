@@ -35,7 +35,7 @@ import type { SelectHTMLAttributes } from "react";
  * </Select>
  * ```
  */
-export interface SelectOption {
+interface SelectOption {
   /** Option value */
   value: string;
   /** Option display label */

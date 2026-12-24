@@ -26,7 +26,7 @@ const TRACKING_PARAMS = [
   /^si$/i,
 ];
 
-export const MAX_URL_LENGTH = 300;
+const MAX_URL_LENGTH = 300;
 
 export function normalizeUrl(value: string): string {
   if (!/^https?:\/\//i.test(value)) return `https://${value}`;

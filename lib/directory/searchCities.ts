@@ -20,7 +20,7 @@ export interface City {
   iso2: string;
 }
 
-export function cityDisplayLabel(city: Pick<WorldCity, "city" | "city_ascii" | "admin_name" | "country">): string {
+function cityDisplayLabel(city: Pick<WorldCity, "city" | "city_ascii" | "admin_name" | "country">): string {
   const name = city.city_ascii || city.city;
   if (!city.admin_name) return `${name}, ${city.country}`;
   return `${name}, ${city.admin_name}, ${city.country}`;

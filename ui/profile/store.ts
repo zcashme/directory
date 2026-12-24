@@ -37,7 +37,7 @@ export interface FormState {
   iso2: string;
 }
 
-export interface PendingAvatarUpload {
+interface PendingAvatarUpload {
   fileName: string;
   mimeType: "image/jpeg" | "image/png";
   extension: "jpg" | "png";

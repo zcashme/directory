@@ -151,7 +151,7 @@ export function derivePlatform(url: string): string {
   return PLATFORM_BY_DOMAIN[domain] ?? "Other";
 }
 
-export const getSocialHandle = (url: string = "", platform?: string | null): string => {
+const getSocialHandle = (url: string = "", platform?: string | null): string => {
   const trimmed = (url ?? "").trim();
   if (!trimmed) return "";
 

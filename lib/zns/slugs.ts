@@ -1,6 +1,6 @@
 export const PROFILE_SUFFIX_RE = /^(?<base>[a-z0-9_]+)-(?<id>\d+)(?:z(?<n>\d+))?$/;
 
-export function preferredSuffixSlug(name: string, id: number): string {
+function preferredSuffixSlug(name: string, id: number): string {
   return `${name}-${id}`;
 }
 
@@ -21,7 +21,7 @@ export function allocateSuffixSlug(
   return `${name}-${id}z${n}`;
 }
 
-export function parseProfileSuffixSlug(slug: string): { base: string; id: number } | null {
+function parseProfileSuffixSlug(slug: string): { base: string; id: number } | null {
   const match = slug.match(PROFILE_SUFFIX_RE);
   if (!match?.groups?.base || !match.groups.id) return null;
   return { base: match.groups.base, id: Number.parseInt(match.groups.id, 10) };
