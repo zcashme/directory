@@ -1,6 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
 import { orQuote } from "@/lib/supabase/postgrest";
-import { enforceApiGuard, jsonResponse } from "@/lib/api/guard";
+import { jsonResponse } from "@/lib/api/response";
 import { fetchLinksByProfileIds } from "@/lib/profile/linksRepository";
 import { normalizeUsernameForCompare } from "@/lib/profile/usernamePolicy";
 import { isValidZnsName, normalizeZnsName } from "@/lib/zns/name";
@@ -218,11 +218,9 @@ function computeRankTier(profile: DirectoryProfile, query: string): number {
   return 5;
 }
 
-export async function GET(request: Request): Promise<Response> {
-  const guard = await enforceApiGuard(request, { cacheSeconds: 30, public: true });
-  if (guard instanceof Response) return guard;
-  const cacheSeconds = guard.cacheSeconds;
+const CACHE_SECONDS = 30;
 
+export async function GET(request: Request): Promise<Response> {
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") || "").trim();
   const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "25", 10), 1), 100);
@@ -442,5 +440,5 @@ export async function GET(request: Request): Promise<Response> {
     zns_owned: znsOwned,
     name_protected: nameProtected,
   };
-  return jsonResponse(responseBody, 200, cacheSeconds);
+  return jsonResponse(responseBody, 200, CACHE_SECONDS);
 }

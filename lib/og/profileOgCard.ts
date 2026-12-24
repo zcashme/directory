@@ -35,7 +35,7 @@ function sniffMime(bytes: Uint8Array): "image/png" | "image/jpeg" | null {
   return null;
 }
 
-export async function loadOgAvatar(url: string | null | undefined): Promise<string | null> {
+async function loadOgAvatar(url: string | null | undefined): Promise<string | null> {
   const raw = (url || "").trim();
   if (!raw) return null;
 

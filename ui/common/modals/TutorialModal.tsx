@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import Modal from "./Modal";
 import Button from "@/ui/common/buttons/Button";
 
-export interface TutorialStep {
+interface TutorialStep {
   id: string;
   title: string;
   description: string;

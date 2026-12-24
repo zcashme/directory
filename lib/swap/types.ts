@@ -48,7 +48,7 @@ export interface SwapQuoteData {
 /**
  * Confirmed swap deposit structure
  */
-export interface SwapDeposit {
+interface SwapDeposit {
   address: string;
   mode?: string;
   amountBaseUnits: string;

@@ -60,7 +60,7 @@ function sameNameUnbound(profiles: MatchCandidate[], name: string, excludeId?: n
     .sort((a, b) => a.id - b.id);
 }
 
-export function classifyUnboundMatch(
+function classifyUnboundMatch(
   registration: MatchRegistration,
   profiles: MatchCandidate[]
 ): UnboundDecision {

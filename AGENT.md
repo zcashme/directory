@@ -29,9 +29,6 @@ ZEC to a deposit address. Can be pre-filled via `?depositAddress=`.
 ### blog.zcash.me — Blog [live]
 Markdown-driven blog. Posts at blog.zcash.me/:slug.
 
-### donate.zcash.me — Donate [stub, not built]
-Registered in `proxy.ts` but has no page yet.
-
 ## How Subdomain Routing Works
 `proxy.ts` rewrites subdomains to internal `/app` paths.
 Aliases redirect automatically (`swaps` → `swap`). The retired leaderboard and
@@ -85,6 +82,10 @@ Constraints that are not obvious from reading one file. Do not break them.
   signup never rejects an address because another profile uses it.
 - **Top-level routes shadow usernames.** `zcash.me/:username` is `app/[slug]`, so any new
   folder in `/app` makes that username unreachable.
+
+- **`/api/social` matches verified URLs, never labels.** It returns an address people pay, and
+  Discord labels are typed by the user, so matching a label would let anyone claim another
+  person's handle.
 
 ## Tech Stack
 - Next.js 16 (App Router) + React 19 + TypeScript 5.9

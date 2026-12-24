@@ -192,7 +192,7 @@ export function stripLinkProtocol(url: string = ""): string {
 /**
  * Normalizes a string value into a URL-friendly slug format.
  */
-export const normalizeSlug = (value: string = ""): string =>
+const normalizeSlug = (value: string = ""): string =>
   value
     .normalize("NFKC")
     .trim()

@@ -31,7 +31,7 @@ const typeScriptRules = {
 };
 
 export default [
-  { ignores: [".next/**", "node_modules/**", "out/**", "public/**"] },
+  { ignores: [".next/**", "node_modules/**", "out/**", "public/**", "auth-service/**"] },
   {
     files: ["**/*.{ts,tsx}"],
     plugins: {

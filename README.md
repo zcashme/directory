@@ -37,20 +37,3 @@ Contributions are welcome. For major changes, please [open an issue](https://git
 ## License
 
 MIT License © 2025 Zcash Users Group
-
----
-
-
-## ⚠️ Important: Service Worker Kill Switch (Added Feb 2026)
-
-This repository contains `public/sw.js` and `public/service-worker.js` which contain logic to **immediately unregister themselves** and reload the page.
-
-**Why?**
-These files were added to fix a critical caching issue where mobile browsers were stuck serving an old, broken version of the app from a legacy Service Worker cache. These "Kill Switch" files force those stuck browsers to update.
-
-**When to Remove?**
-You can safely delete these files around **April/May 2026** (2-3 months after they were added).
-
-**Critical Warning for Future PWA Builds:**
-If you later decide to build a PWA for this project (e.g. using `next-pwa`), you **MUST** replace or remove these files. If you leave them as-is, your new Service Worker will be immediately killed and your PWA will not work.
-

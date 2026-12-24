@@ -1,7 +1,7 @@
 const NAME_RE = /^[a-z0-9]{1,63}$/;
 const DISPLAY_SUFFIX_RE = /\.(zcash|zec)$/;
 
-export const ZNS_NAME_MAX_LENGTH = 63;
+const ZNS_NAME_MAX_LENGTH = 63;
 
 export const ZCASH_NAMES_ORIGIN = "https://zcashnames.com";
 

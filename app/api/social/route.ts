@@ -1,9 +1,14 @@
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
 import { orQuote } from "@/lib/supabase/postgrest";
-import { enforceApiGuard, jsonResponse } from "@/lib/api/guard";
+import { jsonResponse } from "@/lib/api/response";
+import { checkProfileLink } from "@/lib/profile/profileRules";
+import { getPublicPaymentAddress, isZnsActiveProfile } from "@/lib/profile/profileUtils";
 import { normalizeSocialUsername, type SocialPlatform } from "@/lib/profile/usernameNormalizer";
+import { resolveProfileSlug } from "@/lib/profile/usernameResolution";
 
-const PLATFORM_ALIASES: Record<string, SocialPlatform> = {
+const CACHE_SECONDS = 300;
+
+const PLATFORM_ALIASES = new Map<string, SocialPlatform>(Object.entries({
   x: "X",
   twitter: "X",
   github: "GitHub",
@@ -16,23 +21,32 @@ const PLATFORM_ALIASES: Record<string, SocialPlatform> = {
   mastodon: "Mastodon",
   snapchat: "Snapchat",
   telegram: "Telegram",
-};
+} as const));
+
+/**
+ * True when the URL is this account's page. Labels are never compared: Discord
+ * labels are typed by the user, so a match there proves nothing.
+ */
+function isAccountUrl(url: string, platform: SocialPlatform, handle: string): boolean {
+  const checked = checkProfileLink({ url });
+  return checked.ok
+    && checked.link.platform === platform
+    && checked.link.label.toLowerCase() === handle.toLowerCase();
+}
 
 export async function GET(request: Request): Promise<Response> {
-  const guard = await enforceApiGuard(request, { cacheSeconds: 300 });
-  if (guard instanceof Response) return guard;
-
   const { searchParams } = new URL(request.url);
   const rawPlatform = (searchParams.get("platform") || "").trim().toLowerCase();
   const rawHandle = searchParams.get("handle") || "";
 
-  const platform = PLATFORM_ALIASES[rawPlatform];
+  const platform = PLATFORM_ALIASES.get(rawPlatform);
   if (!platform) {
     return jsonResponse({ error: "unsupported_platform", address: null, handle: null }, 400);
   }
 
   const handle = normalizeSocialUsername(rawHandle, platform);
-  if (!handle) {
+  // Also keeps the LIKE wildcards % and * out of the query below.
+  if (!/^[a-z0-9._-]{1,64}$/i.test(handle)) {
     return jsonResponse({ error: "invalid_handle", address: null, handle: null }, 400);
   }
 
@@ -41,50 +55,59 @@ export async function GET(request: Request): Promise<Response> {
     return jsonResponse({ error: "server_misconfigured", address: null, handle }, 500);
   }
 
-  // Query by platform column + handle match on label or url tail
+  // Narrow by URL in the database, then compare exactly in isAccountUrl.
+  const escaped = handle.replace(/_/g, "\\_");
+  const urlFilter = [`/${escaped}`, `/@${escaped}`]
+    .flatMap((path) => [`%${path}`, `%${path}/%`, `%${path}?%`, `%${path}#%`])
+    .map((pattern) => `url.ilike.${orQuote(pattern)}`)
+    .join(",");
+
   const { data: links, error: linksError } = await supabase
     .from("zcasher_links")
-    .select("id,zcasher_id,label,url,is_verified")
+    .select("zcasher_id,url")
     .eq("platform", platform)
     .eq("is_verified", true)
-    .or(`label.ilike.${orQuote(handle)},url.ilike.${orQuote(`%/${handle}`)}`)
-    .limit(25);
+    .or(urlFilter)
+    .order("id", { ascending: true })
+    .limit(100);
 
   if (linksError) {
     return jsonResponse({ error: "lookup_failed", address: null, handle }, 500);
   }
 
-  if (!links || !links.length) {
+  const matches = (links ?? []).filter((link) => isAccountUrl(link.url, platform, handle));
+  if (!matches.length) {
     return jsonResponse({ error: "not_found", address: null, handle }, 404);
   }
 
-  // Fetch profiles for matched links
-  const ids = [...new Set(links.map((l) => l.zcasher_id))];
   const { data: profiles, error: profileError } = await supabase
     .from("zcasher")
-    .select("id,address,name,address_verified")
-    .in("id", ids);
+    .select("id,address,name,address_verified,slug,zns_name,zns_active")
+    .in("id", [...new Set(matches.map((link) => link.zcasher_id))]);
 
   if (profileError || !profiles?.length) {
     return jsonResponse({ error: "profile_lookup_failed", address: null, handle }, 500);
   }
 
-  const profilesById = new Map(profiles.map((p) => [p.id, p]));
+  // Prefer a verified address, then the oldest profile.
+  const [profile] = profiles
+    .filter((candidate) => candidate.address)
+    .sort((a, b) => Number(!!b.address_verified) - Number(!!a.address_verified) || a.id - b.id);
 
-  // Pick best: prefer verified link + verified address, then oldest profile
-  const best = links
-    .map((link) => ({ link, profile: profilesById.get(link.zcasher_id) }))
-    .filter((c): c is { link: typeof links[0]; profile: NonNullable<typeof profiles[0]> } =>
-      !!c.profile?.address
-    )
-    .sort((a, b) => {
-      const scoreA = (a.profile.address_verified ? 1 : 0);
-      const scoreB = (b.profile.address_verified ? 1 : 0);
-      if (scoreA !== scoreB) return scoreB - scoreA;
-      return a.profile.id - b.profile.id;
-    })[0];
+  let address = getPublicPaymentAddress(profile);
 
-  if (!best) {
+  // A Zcash Name's address can change on chain, so ask the registry as /api/lookup does.
+  if (profile && isZnsActiveProfile(profile)) {
+    const resolved = await resolveProfileSlug(profile.zns_name || profile.slug || profile.name);
+    if (resolved.kind === "profile" && resolved.profile.zns_resolution === "unavailable") {
+      return jsonResponse({ error: "zns_unavailable", address: null, handle }, 503);
+    }
+    address = resolved.kind === "profile" && resolved.profile.id === profile.id
+      ? getPublicPaymentAddress(resolved.profile)
+      : null;
+  }
+
+  if (!profile || !address) {
     return jsonResponse({ error: "address_missing", address: null, handle }, 404);
   }
 
@@ -93,14 +116,14 @@ export async function GET(request: Request): Promise<Response> {
       link: {
         platform: platform.toLowerCase(),
         handle,
-        url: best.link.url,
+        url: matches.find((link) => link.zcasher_id === profile.id)?.url,
         is_verified: true,
       },
-      address: best.profile.address,
-      profile_name: best.profile.name,
-      address_verified: !!best.profile.address_verified,
+      address,
+      profile_name: profile.name,
+      address_verified: !!profile.address_verified,
     },
     200,
-    guard.cacheSeconds
+    CACHE_SECONDS
   );
 }

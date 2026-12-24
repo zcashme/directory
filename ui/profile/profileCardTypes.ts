@@ -49,7 +49,7 @@ export interface ProfileCardTextScale {
   viewProfile: number;
 }
 
-export interface ProfileCardContentTextColors {
+interface ProfileCardContentTextColors {
   primary?: string;
   secondary?: string;
   subtle?: string;

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { jsonResponse } from "@/lib/api/guard";
+import { jsonResponse } from "@/lib/api/response";
 import { syncZnsRegistry } from "@/lib/zns/sync";
 
 export const dynamic = "force-dynamic";
