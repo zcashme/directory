@@ -257,20 +257,11 @@ export async function GET(request: Request): Promise<Response> {
   // Also supports space-insensitive query matching (e.g. "save zcash" -> "savezcash")
   if (q) {
     const qNoSpace = q.replace(/\s+/g, "");
-    const rawClauses = [
-      `name.ilike.%${q}%`,
-      `display_name.ilike.%${q}%`,
-      `link_search_text.ilike.%${q}%`,
-    ];
-    const noSpaceClauses = qNoSpace && qNoSpace !== q
-      ? [
-          `name.ilike.%${qNoSpace}%`,
-          `display_name.ilike.%${qNoSpace}%`,
-          `link_search_text.ilike.%${qNoSpace}%`,
-        ]
-      : [];
+    const clauses = [...new Set([q, qNoSpace])].flatMap((text) =>
+      ["name", "display_name", "link_search_text"].map((column) => `${column}.ilike.${orQuote(`%${text}%`)}`)
+    );
 
-    queryBuilder = queryBuilder.or([...rawClauses, ...noSpaceClauses].join(","));
+    queryBuilder = queryBuilder.or(clauses.join(","));
   }
 
   // Apply verified filter
@@ -283,8 +274,9 @@ export async function GET(request: Request): Promise<Response> {
   if (cursor && !q) {
     const cursorData = decodeCursor(cursor);
     if (cursorData) {
+      const cursorName = orQuote(cursorData.name);
       queryBuilder = queryBuilder.or(
-        `name.gt.${cursorData.name},and(name.eq.${cursorData.name},id.gt.${cursorData.id})`
+        `name.gt.${cursorName},and(name.eq.${cursorName},id.gt.${cursorData.id})`
       );
     }
   }

@@ -5,6 +5,7 @@ import { checkProfileLink } from "@/lib/profile/profileRules";
 import { getPublicPaymentAddress, isZnsActiveProfile } from "@/lib/profile/profileUtils";
 import { normalizeSocialUsername, type SocialPlatform } from "@/lib/profile/usernameNormalizer";
 import { resolveProfileSlug } from "@/lib/profile/usernameResolution";
+import { extractProviderHandleFromUrl, getProviderKeyForPlatform } from "@/ui/links/providers";
 
 const CACHE_SECONDS = 300;
 
@@ -28,10 +29,14 @@ const PLATFORM_ALIASES = new Map<string, SocialPlatform>(Object.entries({
  * labels are typed by the user, so a match there proves nothing.
  */
 function isAccountUrl(url: string, platform: SocialPlatform, handle: string): boolean {
-  const checked = checkProfileLink({ url });
-  return checked.ok
-    && checked.link.platform === platform
-    && checked.link.label.toLowerCase() === handle.toLowerCase();
+  // Read the URL as verification did when it granted the badge.
+  const providerKey = getProviderKeyForPlatform(platform);
+  let account = providerKey && extractProviderHandleFromUrl(url, providerKey);
+  if (!account) {
+    const checked = checkProfileLink({ url });
+    if (checked.ok && checked.link.platform === platform) account = checked.link.label;
+  }
+  return account?.toLowerCase() === handle.toLowerCase();
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -59,6 +64,7 @@ export async function GET(request: Request): Promise<Response> {
   const escaped = handle.replace(/[\\_]/g, "\\$&");
   const urlFilter = [`/${escaped}`, `/@${escaped}`]
     .flatMap((path) => [`%${path}`, `%${path}/%`, `%${path}?%`, `%${path}#%`])
+    .concat("%\\%%") // Any percent-encoded URL: its handle may be spelled differently.
     .map((pattern) => `url.ilike.${orQuote(pattern)}`)
     .join(",");
 
@@ -89,10 +95,15 @@ export async function GET(request: Request): Promise<Response> {
     return jsonResponse({ error: "profile_lookup_failed", address: null, handle }, 500);
   }
 
-  // Prefer a verified address, then the oldest profile.
-  const [profile] = profiles
-    .filter((candidate) => candidate.address)
+  const payable = profiles
+    .filter((candidate) => candidate.address?.trim())
     .sort((a, b) => Number(!!b.address_verified) - Number(!!a.address_verified) || a.id - b.id);
+
+  // Badges outlive a handle changing hands, so do not guess which owner is current.
+  if (new Set(payable.map((candidate) => candidate.address.trim())).size > 1) {
+    return jsonResponse({ error: "ambiguous_handle", address: null, handle }, 409);
+  }
+  const [profile] = payable;
 
   let address = getPublicPaymentAddress(profile);
 

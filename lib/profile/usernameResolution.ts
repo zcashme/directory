@@ -73,9 +73,20 @@ export async function resolveProfileSlug(rawSlug: string): Promise<SlugResolutio
           znsBound: isZnsActiveProfile(profile) || znsNamesMatch(profile.zns_name, ensured.registration.name),
         };
       }
+
+      // The name is registered but could not be saved to a profile, so the stored
+      // address may be out of date. Show the profile without an address to pay.
+      const stored = await fetchProfileForSlug(znsName);
+      if (!stored) return { kind: "not-found" };
+      return {
+        kind: "profile",
+        profile: { ...stored, address: "", zns_resolution: "unavailable" },
+        znsBound: isZnsActiveProfile(stored),
+      };
     }
 
-    if (ensured?.resolution === "unavailable") {
+    // A failed check (null) says nothing about the address, just like an unreachable registry.
+    if (!ensured || ensured.resolution === "unavailable") {
       const profile = await fetchProfileForSlug(znsName);
       if (profile) {
         return {
@@ -95,7 +106,6 @@ export async function resolveProfileSlug(rawSlug: string): Promise<SlugResolutio
         znsBound: isZnsActiveProfile(profile),
       };
     }
-    if (ensured?.resolution === "ok") return { kind: "not-found" };
     const reserved = await namespaceContains(znsName).catch(() => false);
     if (reserved) return { kind: "not-found" };
   }

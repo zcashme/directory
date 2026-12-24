@@ -85,7 +85,9 @@ Constraints that are not obvious from reading one file. Do not break them.
 
 - **`/api/social` matches verified URLs, never labels.** It returns an address people pay, and
   Discord labels are typed by the user, so matching a label would let anyone claim another
-  person's handle.
+  person's handle. If a handle is verified on profiles with different addresses, it returns 409.
+- **Social sign-in proof comes from `identity_data` only.** Users can edit `user_metadata`, so
+  `ui/links/verifyLink.ts` must never read a handle from it.
 
 ## Tech Stack
 - Next.js 16 (App Router) + React 19 + TypeScript 5.9
